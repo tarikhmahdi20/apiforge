@@ -203,15 +203,17 @@ export default function ImportCollectionModal({
         return;
       }
 
+      const varInfo = data.variablesCount ? ` & configured ${data.variablesCount} variable(s)` : '';
       toast.success(
         destinationMode === 'existing' ? 'Endpoints Appended!' : 'Collection Imported!',
-        `Imported ${data.importedCount} endpoint(s) (${String(data.detectedFormat).toUpperCase()}) into "${
+        `Imported ${data.importedCount} endpoint(s)${varInfo} (${String(data.detectedFormat).toUpperCase()}) into "${
           data.collection?.name || 'Collection'
         }".`
       );
 
       if (data.createdEnvironmentId) {
-        fetchEnvironments(activeWorkspaceId);
+        useAppStore.getState().setActiveEnvironmentId(data.createdEnvironmentId);
+        await fetchEnvironments(activeWorkspaceId);
       }
       triggerCollectionsRefresh();
       if (onImported && data.collection) {
@@ -241,9 +243,14 @@ export default function ImportCollectionModal({
         toast.error('Sample Import Failed', data.error || 'Unable to import sample file');
         return;
       }
+      if (data.createdEnvironmentId) {
+        useAppStore.getState().setActiveEnvironmentId(data.createdEnvironmentId);
+        await fetchEnvironments(activeWorkspaceId);
+      }
+      const sampleVarInfo = data.variablesCount ? ` & configured ${data.variablesCount} variable(s)` : '';
       toast.success(
         'Sample Collection Imported!',
-        `Loaded ${data.importedCount} endpoints from ${filename}`
+        `Loaded ${data.importedCount} endpoints${sampleVarInfo} from ${filename}`
       );
       triggerCollectionsRefresh();
       if (onImported && data.collection) onImported(data.collection);

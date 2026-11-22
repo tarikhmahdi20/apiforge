@@ -102,6 +102,267 @@ function detectImportFormat(asString: string, asObject: any | null, requested?: 
   );
 }
 
+function safeDecode(val: string): string {
+  try {
+    return decodeURIComponent(val);
+  } catch {
+    return val;
+  }
+}
+
+const DYNAMIC_BUILTIN_VARIABLES = new Set([
+  '$uuid',
+  '$guid',
+  '$timestamp',
+  '$isoTimestamp',
+  '$isoDate',
+  '$epoch',
+  '$randomEmail',
+  '$randomNumber',
+  '$randomInt',
+  '$randomBoolean',
+  '$randomPhone',
+  '$randomString',
+  '$randomName',
+]);
+
+export function extractAllCollectionVariables(
+  rawInput: any,
+  requests: ImportedRequestNode[] = [],
+  existingVars: Array<{ key: string; value: string }> = []
+): Array<{ key: string; value: string }> {
+  const varMap = new Map<string, string>();
+
+  // 1. Seed with existing/explicitly extracted variables
+  existingVars.forEach((v) => {
+    if (v && v.key && String(v.key).trim()) {
+      varMap.set(String(v.key).trim(), String(v.value ?? ''));
+    }
+  });
+
+  // 2. Extract from structured object if available
+  if (rawInput && typeof rawInput === 'object') {
+    // doc.variable (Postman collection variables)
+    if (Array.isArray(rawInput.variable)) {
+      rawInput.variable.forEach((v: any) => {
+        if (v && v.key && !v.disabled) {
+          const k = String(v.key).trim();
+          if (!varMap.has(k) || (!varMap.get(k) && v.value !== undefined)) {
+            varMap.set(k, String(v.value ?? ''));
+          }
+        }
+      });
+    }
+
+    // doc.variables (array or object)
+    if (rawInput.variables) {
+      if (Array.isArray(rawInput.variables)) {
+        rawInput.variables.forEach((v: any) => {
+          const k = v?.key || v?.name;
+          if (k && !v?.disabled) {
+            const keyStr = String(k).trim();
+            if (!varMap.has(keyStr) || !varMap.get(keyStr)) {
+              varMap.set(keyStr, String(v.value ?? v.defaultValue ?? ''));
+            }
+          }
+        });
+      } else if (typeof rawInput.variables === 'object') {
+        Object.entries(rawInput.variables).forEach(([k, v]) => {
+          if (k && !varMap.has(k.trim())) {
+            varMap.set(k.trim(), String(v ?? ''));
+          }
+        });
+      }
+    }
+
+    // doc.values (Postman environment / values format)
+    if (Array.isArray(rawInput.values)) {
+      rawInput.values.forEach((v: any) => {
+        if (v && v.key && v.enabled !== false) {
+          const k = String(v.key).trim();
+          if (!varMap.has(k) || !varMap.get(k)) {
+            varMap.set(k, String(v.value ?? ''));
+          }
+        }
+      });
+    }
+
+    // Recursive traversal for folder-level variables or url path variables in Postman items
+    const inspectItems = (items: any[]) => {
+      if (!Array.isArray(items)) return;
+      items.forEach((item: any) => {
+        if (!item) return;
+        if (Array.isArray(item.variable)) {
+          item.variable.forEach((v: any) => {
+            if (v && v.key && !v.disabled) {
+              const k = String(v.key).trim();
+              if (!varMap.has(k)) varMap.set(k, String(v.value ?? ''));
+            }
+          });
+        }
+        if (Array.isArray(item.request?.url?.variable)) {
+          item.request.url.variable.forEach((v: any) => {
+            if (v && v.key) {
+              const k = String(v.key).trim();
+              if (!varMap.has(k) || (!varMap.get(k) && v.value)) {
+                varMap.set(k, String(v.value ?? ''));
+              }
+            }
+          });
+        }
+        if (Array.isArray(item.item)) inspectItems(item.item);
+      });
+    };
+    inspectItems(rawInput.item);
+
+    // OpenAPI servers variables
+    if (Array.isArray(rawInput.servers)) {
+      rawInput.servers.forEach((srv: any) => {
+        if (srv?.variables && typeof srv.variables === 'object') {
+          Object.entries(srv.variables).forEach(([vKey, vObj]: [string, any]) => {
+            if (vKey && !varMap.has(vKey)) {
+              varMap.set(vKey, String(vObj?.default ?? vObj?.enum?.[0] ?? ''));
+            }
+          });
+        }
+      });
+    }
+  }
+
+  // 3. String inspection across entire payload (for scripts & templates)
+  const fullText =
+    typeof rawInput === 'string'
+      ? rawInput
+      : typeof rawInput === 'object'
+      ? JSON.stringify(rawInput)
+      : '';
+
+  // Extract variables assigned in scripts: pm.environment.set('key', 'val')
+  const scriptSetRegex =
+    /(?:pm\.(?:environment|variables|collectionVariables|globals)\.set|postman\.(?:setEnvironmentVariable|setGlobalVariable))\s*\(\s*['"`]([^'"`]+)['"`](?:\s*,\s*['"`]?([^'"`)\n]*?)['"`]?)?\s*\)/g;
+  let sMatch: RegExpExecArray | null;
+  while ((sMatch = scriptSetRegex.exec(fullText)) !== null) {
+    const k = sMatch[1]?.trim();
+    const v = sMatch[2]?.trim() ?? '';
+    if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k)) {
+      if (!varMap.has(k) || (varMap.get(k) === '' && v !== '')) {
+        varMap.set(k, v);
+      }
+    }
+  }
+
+  // Extract variables referenced in scripts: pm.environment.get('key')
+  const scriptGetRegex =
+    /(?:pm\.(?:environment|variables|collectionVariables|globals)\.get|postman\.(?:getEnvironmentVariable|getGlobalVariable))\s*\(\s*['"`]([^'"`]+)['"`]/g;
+  let gMatch: RegExpExecArray | null;
+  while ((gMatch = scriptGetRegex.exec(fullText)) !== null) {
+    const k = gMatch[1]?.trim();
+    if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k) && !varMap.has(k)) {
+      varMap.set(k, '');
+    }
+  }
+
+  // Extract all {{varName}} occurrences from full payload text
+  const templateVarRegex = /\{\{\s*([^{}\s]+?)\s*\}\}/g;
+  let tMatch: RegExpExecArray | null;
+  while ((tMatch = templateVarRegex.exec(fullText)) !== null) {
+    const k = tMatch[1]?.trim();
+    if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k) && !varMap.has(k)) {
+      varMap.set(k, '');
+    }
+  }
+
+  // 4. Scan all requests specifically for URLs, headers, query params, body, auth & path params
+  requests.forEach((req) => {
+    // URL path params :param
+    const pathParamMatches = req.url.matchAll(/\/:([a-zA-Z0-9_]+)(?=\/|\?|$)/g);
+    for (const pm of pathParamMatches) {
+      const k = pm[1]?.trim();
+      if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k) && !varMap.has(k)) {
+        varMap.set(k, '');
+      }
+    }
+
+    // Headers
+    req.headers.forEach((h) => {
+      let hm: RegExpExecArray | null;
+      const combined = `${h.key} ${h.value}`;
+      const re = /\{\{\s*([^{}\s]+?)\s*\}\}/g;
+      while ((hm = re.exec(combined)) !== null) {
+        const k = hm[1]?.trim();
+        if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k) && !varMap.has(k)) {
+          varMap.set(k, '');
+        }
+      }
+    });
+
+    // Query Params
+    req.queryParams.forEach((qp) => {
+      let qm: RegExpExecArray | null;
+      const combined = `${qp.key} ${qp.value}`;
+      const re = /\{\{\s*([^{}\s]+?)\s*\}\}/g;
+      while ((qm = re.exec(combined)) !== null) {
+        const k = qm[1]?.trim();
+        if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k) && !varMap.has(k)) {
+          varMap.set(k, '');
+        }
+      }
+    });
+
+    // Auth
+    if (req.auth) {
+      const authStr = JSON.stringify(req.auth);
+      let am: RegExpExecArray | null;
+      const re = /\{\{\s*([^{}\s]+?)\s*\}\}/g;
+      while ((am = re.exec(authStr)) !== null) {
+        const k = am[1]?.trim();
+        if (k && !DYNAMIC_BUILTIN_VARIABLES.has(k) && !varMap.has(k)) {
+          varMap.set(k, '');
+        }
+      }
+    }
+  });
+
+  // 5. Smart default inference for baseUrl / commonPath if used but empty
+  const baseKey = Array.from(varMap.keys()).find((k) => /^(base_?url|baseUrl|url|host)$/i.test(k));
+  if (baseKey && !varMap.get(baseKey)) {
+    // Find absolute URLs in requests or text
+    const realUrls = Array.from(
+      fullText.matchAll(/https?:\/\/[a-zA-Z0-9.-]+(?::[0-9]+)?(?:\/[a-zA-Z0-9_.-]+)*/g)
+    )
+      .map((m) => m[0])
+      .filter(
+        (u) =>
+          !u.includes('schema.getpostman.com') &&
+          !u.includes('xmlsoap.org') &&
+          !u.includes('w3.org') &&
+          !u.includes('postman.co')
+      );
+
+    if (realUrls.length > 0) {
+      try {
+        const parsed = new URL(realUrls[0]);
+        varMap.set(baseKey, parsed.origin);
+
+        const pathKey = Array.from(varMap.keys()).find((k) =>
+          /^(common_?path|basePath|commonPath)$/i.test(k)
+        );
+        if (pathKey && !varMap.get(pathKey) && parsed.pathname && parsed.pathname !== '/') {
+          const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
+          const parts = cleanPath.split('/');
+          if (parts.length > 1) {
+            varMap.set(pathKey, parts.slice(0, 2).join('/'));
+          } else if (parts.length === 1) {
+            varMap.set(pathKey, parts[0]);
+          }
+        }
+      } catch {}
+    }
+  }
+
+  return Array.from(varMap.entries()).map(([key, value]) => ({ key, value }));
+}
+
 function parsePostmanAuth(authNode: any): any {
   if (!authNode || typeof authNode !== 'object' || !authNode.type || authNode.type === 'noauth') {
     return { type: 'none' };
@@ -148,8 +409,8 @@ function parsePostmanUrl(urlField: any): {
         const eq = pair.indexOf('=');
         if (eq > -1) {
           queryParams.push({
-            key: decodeURIComponent(pair.slice(0, eq)),
-            value: decodeURIComponent(pair.slice(eq + 1)),
+            key: safeDecode(pair.slice(0, eq)),
+            value: safeDecode(pair.slice(eq + 1)),
             enabled: true,
           });
         }
@@ -193,8 +454,8 @@ function parsePostmanUrl(urlField: any): {
         const eq = pair.indexOf('=');
         if (eq > -1) {
           queryParams.push({
-            key: decodeURIComponent(pair.slice(0, eq)),
-            value: decodeURIComponent(pair.slice(eq + 1)),
+            key: safeDecode(pair.slice(0, eq)),
+            value: safeDecode(pair.slice(eq + 1)),
             enabled: true,
           });
         }
@@ -680,19 +941,25 @@ export function buildImportPlan(
   const { asString, asObject } = parseInputPayload(data);
   const detected = detectImportFormat(asString, asObject, format);
 
+  let plan: NormalizedImportPlan;
   if (detected === 'postman') {
     if (!asObject) throw new Error('Invalid Postman JSON payload.');
-    return buildPlanFromPostman(asObject);
-  }
-  if (detected === 'openapi') {
+    plan = buildPlanFromPostman(asObject);
+  } else if (detected === 'openapi') {
     if (!asObject) throw new Error('Invalid OpenAPI JSON/YAML document.');
-    return buildPlanFromOpenApi(asObject);
-  }
-  if (detected === 'apiforge') {
+    plan = buildPlanFromOpenApi(asObject);
+  } else if (detected === 'apiforge') {
     if (!asObject) throw new Error('Invalid APIForge JSON payload.');
-    return buildPlanFromApiForgeJson(asObject);
+    plan = buildPlanFromApiForgeJson(asObject);
+  } else {
+    plan = buildPlanFromCurlScript(asString);
   }
-  return buildPlanFromCurlScript(asString);
+
+  // Universally scan, extract and enrich plan.variables with all variables used across requests or defined in payload
+  const enrichedVars = extractAllCollectionVariables(asObject || asString, plan.requests, plan.variables);
+  plan.variables = enrichedVars;
+
+  return plan;
 }
 
 /**
@@ -810,26 +1077,134 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
     });
   }
 
-  // Optionally create an Environment if the imported Postman/OpenAPI spec included variables
+  // Optionally create or update an Environment if the imported collection included or used variables
   let createdEnvironmentId: string | null = null;
-  if (options.createEnvironmentFromVariables !== false && plan.variables.length > 0 && !options.targetCollectionId) {
-    const env = await prisma.environment.create({
-      data: {
-        workspaceId,
-        name: `${options.collectionNameOverride?.trim() || plan.name} Env`,
-        isProduction: false,
-        isDefault: false,
-        variables: {
-          create: plan.variables.map((v) => ({
-            key: v.key,
-            value: v.value,
-            isSecret: /token|secret|password|apikey|key/i.test(v.key),
-            enabled: true,
-          })),
+  if (options.createEnvironmentFromVariables !== false && plan.variables.length > 0) {
+    const baseEnvName = `${options.collectionNameOverride?.trim() || plan.name} Env`;
+
+    if (!options.targetCollectionId) {
+      // 1. New Collection Import:
+      // Check if an environment with this name already exists in this workspace
+      let env = await prisma.environment.findFirst({
+        where: { workspaceId, name: baseEnvName },
+        include: { variables: true },
+      });
+
+      if (!env) {
+        // Check if there is already an existing default environment in this workspace
+        const hasDefault = await prisma.environment.findFirst({
+          where: { workspaceId, isDefault: true },
+        });
+
+        env = await prisma.environment.create({
+          data: {
+            workspaceId,
+            name: baseEnvName,
+            isProduction: false,
+            isDefault: !hasDefault,
+            variables: {
+              create: plan.variables.map((v) => ({
+                key: v.key,
+                value: v.value,
+                isSecret: /token|secret|password|apikey|key|auth|bearer|hash/i.test(v.key),
+                enabled: true,
+              })),
+            },
+          },
+          include: { variables: true },
+        });
+      } else {
+        // Merge missing variables into existing environment
+        const existingKeys = new Set(env.variables.map((v) => v.key));
+        const varsToCreate = plan.variables.filter((v) => !existingKeys.has(v.key));
+
+        if (varsToCreate.length > 0) {
+          await prisma.environmentVariable.createMany({
+            data: varsToCreate.map((v) => ({
+              environmentId: env!.id,
+              key: v.key,
+              value: v.value,
+              isSecret: /token|secret|password|apikey|key|auth|bearer|hash/i.test(v.key),
+              enabled: true,
+            })),
+          });
+        }
+
+        // Fill in existing variables that had empty values if new import has non-empty values
+        for (const newVar of plan.variables) {
+          if (newVar.value) {
+            const existingVar = env.variables.find((ev) => ev.key === newVar.key);
+            if (existingVar && !existingVar.value) {
+              await prisma.environmentVariable.update({
+                where: { id: existingVar.id },
+                data: { value: newVar.value },
+              });
+            }
+          }
+        }
+      }
+      createdEnvironmentId = env.id;
+    } else {
+      // 2. Appending into an existing collection:
+      const targetCol = await prisma.collection.findUnique({
+        where: { id: options.targetCollectionId },
+      });
+      const targetEnvName = targetCol ? `${targetCol.name} Env` : baseEnvName;
+
+      let env = await prisma.environment.findFirst({
+        where: {
+          workspaceId,
+          OR: [{ name: targetEnvName }, { isDefault: true }],
         },
-      },
-    });
-    createdEnvironmentId = env.id;
+        include: { variables: true },
+      });
+
+      if (!env) {
+        env = await prisma.environment.create({
+          data: {
+            workspaceId,
+            name: targetEnvName,
+            isProduction: false,
+            isDefault: false,
+            variables: {
+              create: plan.variables.map((v) => ({
+                key: v.key,
+                value: v.value,
+                isSecret: /token|secret|password|apikey|key|auth|bearer|hash/i.test(v.key),
+                enabled: true,
+              })),
+            },
+          },
+          include: { variables: true },
+        });
+      } else {
+        const existingKeys = new Set(env.variables.map((v) => v.key));
+        const varsToCreate = plan.variables.filter((v) => !existingKeys.has(v.key));
+        if (varsToCreate.length > 0) {
+          await prisma.environmentVariable.createMany({
+            data: varsToCreate.map((v) => ({
+              environmentId: env!.id,
+              key: v.key,
+              value: v.value,
+              isSecret: /token|secret|password|apikey|key|auth|bearer|hash/i.test(v.key),
+              enabled: true,
+            })),
+          });
+        }
+        for (const newVar of plan.variables) {
+          if (newVar.value) {
+            const existingVar = env.variables.find((ev) => ev.key === newVar.key);
+            if (existingVar && !existingVar.value) {
+              await prisma.environmentVariable.update({
+                where: { id: existingVar.id },
+                data: { value: newVar.value },
+              });
+            }
+          }
+        }
+      }
+      createdEnvironmentId = env.id;
+    }
   }
 
   await prisma.auditLog.create({
@@ -861,6 +1236,7 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
     importedCount: plan.requests.length,
     foldersCount: plan.folders.length,
     createdEnvironmentId,
+    variablesCount: plan.variables.length,
   };
 }
 

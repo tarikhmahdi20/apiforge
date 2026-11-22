@@ -64,6 +64,8 @@ export async function POST(req: Request) {
       importedCount: result.importedCount,
       foldersCount: result.foldersCount,
       detectedFormat: result.detectedFormat,
+      createdEnvironmentId: result.createdEnvironmentId,
+      variablesCount: result.variablesCount,
       collection: result.collection,
     });
   } catch (error: any) {
