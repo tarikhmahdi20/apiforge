@@ -1,0 +1,46 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# Testing & Coverage
+/coverage
+
+# Next.js build output
+/.next/
+/out/
+
+# Production
+/build
+
+# Misc & OS files
+.DS_Store
+Thumbs.db
+*.pem
+*.log
+
+# Local env files
+.env*.local
+.env
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# User-specific ignored files & folders
+Extra File/
+"Extra File"/
+Extra File
+*.docx
+
+# Temporary scratch & analysis files
+pdf_summary.txt
+test_runner_exec.js
+seed_token_chain_demo.js
+inspect_extra.py
+test_import.py
+install_deps.py
+reinstall_modules.py
