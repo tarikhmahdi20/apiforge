@@ -23,15 +23,16 @@ export default function ExecutionHistoryPage() {
         `/api/history?workspaceId=${encodeURIComponent(activeWorkspaceId || 'default-workspace-id')}`
       );
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load history');
       setRuns(Array.isArray(data.runs) ? data.runs : []);
       setComparisons(Array.isArray(data.comparisons) ? data.comparisons : []);
       setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
     } catch (err) {
-      console.error('History fetch error:', err);
+      toast.error('Could not load history', err instanceof Error ? err.message : undefined);
     } finally {
       setLoading(false);
     }
-  }, [activeWorkspaceId]);
+  }, [activeWorkspaceId, toast]);
 
   useEffect(() => {
     fetchHistory();
@@ -59,9 +60,9 @@ export default function ExecutionHistoryPage() {
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <History size={22} color="#818cf8" /> Execution History &amp; Audit Trail
+            <History size={22} color="var(--accent)" /> Execution History &amp; Audit Trail
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Complete timeline of Collection Runs, Baseline-vs-Target Parity Audits, and Workspace Activity Logs
           </p>
         </div>
@@ -100,9 +101,9 @@ export default function ExecutionHistoryPage() {
       {activeTab === 'runs' && (
         <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
           {runs.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
+            <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-dim)' }}>
               <Inbox size={34} style={{ margin: '0 auto 10px auto', opacity: 0.5 }} />
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#94a3b8' }}>No Test Runs Yet</div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-muted)' }}>No Test Runs Yet</div>
               <p style={{ fontSize: '12px', marginTop: '4px' }}>
                 Execute a collection or test suite to record historical runs.
               </p>
@@ -136,11 +137,11 @@ export default function ExecutionHistoryPage() {
                         </span>
                       </td>
                       <td className="font-mono">
-                        <span style={{ color: '#34d399', fontWeight: 700 }}>{r.passedTests}</span> /{' '}
-                        <span style={{ color: '#f87171', fontWeight: 700 }}>{r.failedTests}</span> ({r.passRate}%)
+                        <span style={{ color: 'var(--success)', fontWeight: 700 }}>{r.passedTests}</span> /{' '}
+                        <span style={{ color: 'var(--danger)', fontWeight: 700 }}>{r.failedTests}</span> ({r.passRate}%)
                       </td>
-                      <td className="font-mono" style={{ color: '#fbbf24' }}>{r.durationMs}ms</td>
-                      <td style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                      <td className="font-mono" style={{ color: 'var(--warning)' }}>{r.durationMs}ms</td>
+                      <td style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
                         {new Date(r.createdAt).toLocaleString()}
                       </td>
                       <td>
@@ -174,9 +175,9 @@ export default function ExecutionHistoryPage() {
       {activeTab === 'comparisons' && (
         <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
           {comparisons.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
+            <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-dim)' }}>
               <Inbox size={34} style={{ margin: '0 auto 10px auto', opacity: 0.5 }} />
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#94a3b8' }}>No Parity Comparisons Yet</div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-muted)' }}>No Parity Comparisons Yet</div>
             </div>
           ) : (
             <div className="table-wrapper">
@@ -203,10 +204,10 @@ export default function ExecutionHistoryPage() {
                       <td className="font-mono">
                         {c.summary?.totalMatched ?? 0} / {c.summary?.totalEndpoints ?? 0}
                       </td>
-                      <td className="font-mono" style={{ color: '#38bdf8', fontWeight: 700 }}>
+                      <td className="font-mono" style={{ color: 'var(--info)', fontWeight: 700 }}>
                         {c.summary?.matchRate ?? 0}%
                       </td>
-                      <td style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                      <td style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
                         {new Date(c.createdAt).toLocaleString()}
                       </td>
                       <td>
@@ -240,9 +241,9 @@ export default function ExecutionHistoryPage() {
       {activeTab === 'audit' && (
         <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
           {auditLogs.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
+            <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-dim)' }}>
               <Inbox size={34} style={{ margin: '0 auto 10px auto', opacity: 0.5 }} />
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#94a3b8' }}>No Audit Events Recorded</div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-muted)' }}>No Audit Events Recorded</div>
             </div>
           ) : (
             <div className="table-wrapper">
@@ -258,14 +259,14 @@ export default function ExecutionHistoryPage() {
                 <tbody>
                   {auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td style={{ fontSize: '11.5px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                      <td style={{ fontSize: '11.5px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
                       <td>
                         <span className="badge badge-put">{log.action}</span>
                       </td>
                       <td style={{ fontWeight: 700 }}>{log.target || '-'}</td>
-                      <td className="font-mono" style={{ fontSize: '11px', color: '#cbd5e1', maxWidth: '420px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <td className="font-mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '420px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {log.details ? JSON.stringify(log.details) : '-'}
                       </td>
                     </tr>

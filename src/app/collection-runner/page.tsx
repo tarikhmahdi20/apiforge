@@ -40,12 +40,13 @@ import {
 } from '@/lib/report-downloader';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { api, streamApi, withConfirmation } from '@/lib/client-api';
 import CodeEditor from '@/components/CodeEditor';
 import CurlRequestEditorModal, { EditableEndpointModel } from '@/components/CurlRequestEditorModal';
 
 function CollectionRunnerInner() {
   const searchParams = useSearchParams();
-  const { toast } = useToast();
+  const { toast, confirm } = useToast();
 
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const environments = useAppStore((s) => s.environments);
@@ -62,6 +63,8 @@ function CollectionRunnerInner() {
   const [iterations, setIterations] = useState(1);
   const [delayMs, setDelayMs] = useState(0);
   const [stopOnFailure, setStopOnFailure] = useState(false);
+  const [specs, setSpecs] = useState<Array<{ id: string; name: string; version: string }>>([]);
+  const [contractSpecId, setContractSpecId] = useState('');
 
   // Clean, client-agnostic overrides (empty by default)
   const [masterToken, setMasterToken] = useState('');
@@ -123,6 +126,11 @@ function CollectionRunnerInner() {
   useEffect(() => {
     fetchCollections();
   }, [fetchCollections, collectionsRefreshTick]);
+
+  useEffect(() => {
+    setContractSpecId('');
+    api(`/api/specs?workspaceId=${encodeURIComponent(activeWorkspaceId)}`).then(setSpecs).catch(() => setSpecs([]));
+  }, [activeWorkspaceId]);
 
   const selectedCollection = collections.find((c) => c.id === selectedCollectionId);
   const availableFolders = selectedCollection?.folders || [];
@@ -209,11 +217,7 @@ function CollectionRunnerInner() {
     });
 
     try {
-      const res = await fetch('/api/runner/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
+      const runOptions = {
           workspaceId: activeWorkspaceId,
           collectionId: selectedCollectionId,
           folderId: selectedFolderId || undefined,
@@ -230,37 +234,11 @@ function CollectionRunnerInner() {
           overrideAuthHeaders,
           allowSelfSignedSsl: settings.allowSelfSignedSsl,
           timeoutMs: settings.defaultTimeoutMs,
-        }),
-      });
-
-      if (!res.ok || !res.body) {
-        throw new Error('Failed to start streaming runner');
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        const chunks = buffer.split('\n\n');
-        buffer = chunks.pop() || '';
-
-        for (const chunk of chunks) {
-          const lines = chunk.split('\n');
-          let eventName = 'message';
-          let dataStr = '';
-          for (const line of lines) {
-            if (line.startsWith('event:')) eventName = line.slice(6).trim();
-            else if (line.startsWith('data:')) dataStr += line.slice(5).trim();
-          }
-          if (!dataStr) continue;
-
-          try {
-            const payload = JSON.parse(dataStr);
+          blockDestructive: settings.prodProtection && settings.blockDestructive,
+          contractSpecId: contractSpecId || undefined,
+      };
+      await withConfirmation(confirm, async (flags) => {
+        await streamApi('/api/runner/stream', { ...runOptions, ...flags }, (eventName, payload) => {
             if (eventName === 'init') {
               setProgress((prev) => ({
                 ...prev,
@@ -292,9 +270,9 @@ function CollectionRunnerInner() {
             } else if (eventName === 'error') {
               toast.error('Runner Error', payload.error || 'Execution error');
             }
-          } catch {}
-        }
-      }
+        }, controller.signal);
+        return true;
+      });
     } catch (err: any) {
       if (err.name === 'AbortError') {
         toast.info('Run Stopped', 'Collection execution aborted by user.');
@@ -337,7 +315,7 @@ function CollectionRunnerInner() {
     const itemsList = completedRun?.results || streamedResults;
     const total = itemsList.length;
     const passed = itemsList.filter((r: any) => r.status === 'PASSED').length;
-    const failed = total - passed;
+    const failed = itemsList.filter((r: any) => r.status === 'FAILED').length;
 
     return {
       title: completedRun?.name || `Collection Run: ${selectedCollection?.name || 'APIForge'}`,
@@ -384,15 +362,15 @@ function CollectionRunnerInner() {
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <PlaySquare size={22} color="#34d399" /> Streaming Collection &amp; Data-Driven Runner
+            <PlaySquare size={22} color="var(--success)" /> Streaming Collection &amp; Data-Driven Runner
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Execute sequential API workflows with real-time SSE streaming, automatic token chaining, and CSV/Excel dataset iterations
           </p>
         </div>
 
         <button type="button" onClick={() => openImportModal(null)} className="btn btn-secondary">
-          <Upload size={14} color="#38bdf8" /> Import Collection
+          <Upload size={14} color="var(--info)" /> Import Collection
         </button>
       </div>
 
@@ -400,7 +378,7 @@ function CollectionRunnerInner() {
       <div className="glass-card space-y-5">
         <div className="grid-cols-3">
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Collection
             </label>
             <select
@@ -421,7 +399,7 @@ function CollectionRunnerInner() {
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Folder Scope
             </label>
             <select
@@ -440,7 +418,7 @@ function CollectionRunnerInner() {
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Active Environment
             </label>
             <select
@@ -463,7 +441,7 @@ function CollectionRunnerInner() {
         {/* Execution Parameters + Data-Driven Dataset Upload */}
         <div className="grid-cols-4">
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Iterations {datasetRows.length > 0 && '(Overridden by Dataset)'}
             </label>
             <input
@@ -479,7 +457,7 @@ function CollectionRunnerInner() {
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Delay Between Steps (ms)
             </label>
             <input
@@ -494,12 +472,12 @@ function CollectionRunnerInner() {
           </div>
 
           <div style={{ gridColumn: 'span 2' }}>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Data-Driven Dataset (.csv, .xlsx, .json)
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
               <label className="btn btn-secondary" style={{ cursor: 'pointer', flex: 1, justifyContent: 'center' }}>
-                <Database size={14} color="#38bdf8" />
+                <Database size={14} color="var(--info)" />
                 {datasetFileName
                   ? `${datasetFileName} (${datasetRows.length} rows)`
                   : 'Upload CSV / Excel / JSON Data File'}
@@ -527,6 +505,15 @@ function CollectionRunnerInner() {
           </div>
         </div>
 
+        {specs.length > 0 && (
+          <label className="field" style={{ maxWidth: 420 }}>Check responses against an API contract
+            <select className="form-select" value={contractSpecId} onChange={(e) => setContractSpecId(e.target.value)}>
+              <option value="">No contract check</option>
+              {specs.map((s) => <option key={s.id} value={s.id}>{s.name} {s.version}</option>)}
+            </select>
+          </label>
+        )}
+
         {datasetRows.length > 0 && (
           <div
             style={{
@@ -535,7 +522,7 @@ function CollectionRunnerInner() {
               background: 'rgba(56, 189, 248, 0.1)',
               border: '1px solid rgba(56, 189, 248, 0.3)',
               fontSize: '11.5px',
-              color: '#bae6fd',
+              color: 'var(--info)',
             }}
           >
             <strong>Dataset Columns Mapped to Variables:</strong>{' '}
@@ -549,7 +536,7 @@ function CollectionRunnerInner() {
         <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '280px', flex: 1 }}>
-              <Key size={14} color="#fbbf24" />
+              <Key size={14} color="var(--warning)" />
               <input
                 type="text"
                 className="form-input font-mono"
@@ -598,7 +585,7 @@ function CollectionRunnerInner() {
 
         {/* Collapsible Runtime Variables & Global Headers */}
         {showAdvancedOverrides && (
-          <div className="grid-cols-2" style={{ paddingTop: '10px', borderTop: '1px solid #1e293b' }}>
+          <div className="grid-cols-2" style={{ paddingTop: '10px', borderTop: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div className="flex items-center justify-between">
                 <span style={{ fontSize: '12px', fontWeight: 700 }}>Initial Runtime Variables</span>
@@ -706,18 +693,18 @@ function CollectionRunnerInner() {
           <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '10px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {running && <RefreshCw size={15} color="#38bdf8" className="animate-spin" />}
+                {running && <RefreshCw size={15} color="var(--info)" className="animate-spin" />}
                 <h2 style={{ fontSize: '16px', fontWeight: 800 }}>
                   {running
                     ? `Streaming Step ${progress.stepNumber} of ${progress.totalPlannedSteps}: ${progress.currentLabel}`
                     : completedRun?.name || 'Execution Results'}
                 </h2>
               </div>
-              <div style={{ display: 'flex', gap: '14px', fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
-                <span style={{ color: '#34d399', fontWeight: 700 }}>
+              <div style={{ display: 'flex', gap: '14px', fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                <span style={{ color: 'var(--success)', fontWeight: 700 }}>
                   ✓ {progress.passedCount} Passed
                 </span>
-                <span style={{ color: '#f87171', fontWeight: 700 }}>
+                <span style={{ color: 'var(--danger)', fontWeight: 700 }}>
                   ✕ {progress.failedCount} Failed
                 </span>
                 <span>Progress: {pct}%</span>
@@ -740,7 +727,7 @@ function CollectionRunnerInner() {
                   }
                   className="btn btn-secondary btn-sm"
                 >
-                  <FileSpreadsheet size={12} color="#34d399" /> .XLSX
+                  <FileSpreadsheet size={12} color="var(--success)" /> .XLSX
                 </button>
                 <button
                   type="button"
@@ -749,7 +736,7 @@ function CollectionRunnerInner() {
                   }
                   className="btn btn-secondary btn-sm"
                 >
-                  <FileText size={12} color="#f87171" /> .PDF
+                  <FileText size={12} color="var(--danger)" /> .PDF
                 </button>
                 <button
                   type="button"
@@ -800,7 +787,7 @@ function CollectionRunnerInner() {
           </div>
 
           {/* Progress Track */}
-          <div style={{ height: '8px', borderRadius: '999px', background: '#1e293b', overflow: 'hidden' }}>
+          <div style={{ height: '8px', borderRadius: '999px', background: 'var(--border-color)', overflow: 'hidden' }}>
             <div
               style={{
                 width: `${pct}%`,
@@ -817,15 +804,15 @@ function CollectionRunnerInner() {
               style={{
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: '#090d16',
-                border: '1px solid #1e293b',
+                background: 'var(--code-bg)',
+                border: '1px solid var(--border-color)',
                 display: 'flex',
                 gap: '8px',
                 flexWrap: 'wrap',
                 alignItems: 'center',
               }}
             >
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#a5b4fc' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--accent)' }}>
                 ⚡ Live Variable Vault:
               </span>
               {Object.entries(vault)
@@ -839,7 +826,7 @@ function CollectionRunnerInner() {
                       padding: '2px 7px',
                       borderRadius: '4px',
                       background: 'rgba(99, 102, 241, 0.14)',
-                      color: '#cbd5e1',
+                      color: 'var(--text-secondary)',
                     }}
                   >
                     {k}={String(v).slice(0, 24)}
@@ -859,8 +846,8 @@ function CollectionRunnerInner() {
                   key={idx}
                   style={{
                     borderRadius: '10px',
-                    background: '#0b0f19',
-                    border: isOpen ? '1px solid #6366f1' : '1px solid #1e293b',
+                    background: 'var(--code-bg)',
+                    border: isOpen ? '1px solid var(--primary)' : '1px solid var(--border-color)',
                     overflow: 'hidden',
                   }}
                 >
@@ -878,14 +865,14 @@ function CollectionRunnerInner() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                      <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>
+                      <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontWeight: 700 }}>
                         #{idx + 1}
                       </span>
                       <span className={`badge badge-${(step.method || 'GET').toLowerCase()}`}>
                         {step.method}
                       </span>
                       <span style={{ fontWeight: 700, fontSize: '13px' }}>{step.requestName}</span>
-                      <span className="font-mono" style={{ fontSize: '11px', color: '#64748b' }}>
+                      <span className="font-mono" style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                         {step.url}
                       </span>
                     </div>
@@ -901,10 +888,10 @@ function CollectionRunnerInner() {
                           className="btn btn-secondary btn-sm"
                           title="Edit this endpoint's cURL and save back to collection"
                         >
-                          <Terminal size={11} color="#a5b4fc" /> Edit cURL
+                          <Terminal size={11} color="var(--accent)" /> Edit cURL
                         </button>
                       )}
-                      <span style={{ fontSize: '11.5px', color: '#fbbf24', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: '11.5px', color: 'var(--warning)', fontFamily: 'monospace' }}>
                         <Clock size={11} style={{ display: 'inline', marginRight: 3 }} />
                         {step.responseTime}ms
                       </span>
@@ -919,13 +906,18 @@ function CollectionRunnerInner() {
                     <div
                       style={{
                         padding: '12px 14px',
-                        borderTop: '1px solid #1e293b',
-                        background: '#050811',
+                        borderTop: '1px solid var(--border-color)',
+                        background: 'var(--code-bg)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',
                       }}
                     >
+                      {step.assertions?.map((a: any, i: number) => (
+                        <div key={i} style={{ display: 'flex', gap: 7, fontSize: 12, overflowWrap: 'anywhere' }}>
+                          {a.passed ? <CheckCircle2 size={14} color="var(--success)" style={{ flexShrink: 0 }} /> : <XCircle size={14} color="var(--danger)" style={{ flexShrink: 0 }} />}{a.message}
+                        </div>
+                      ))}
                       {step.requestData?.curl && (
                         <CodeEditor
                           value={step.requestData.curl}
@@ -972,7 +964,7 @@ function CollectionRunnerInner() {
 
 export default function CollectionRunnerPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '32px', color: '#94a3b8' }}>Loading Streaming Runner...</div>}>
+    <Suspense fallback={<div style={{ padding: '32px', color: 'var(--text-muted)' }}>Loading Streaming Runner...</div>}>
       <CollectionRunnerInner />
     </Suspense>
   );

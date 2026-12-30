@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -56,12 +56,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }, 4200);
   }, []);
 
-  const toast = {
-    success: (title: string, description?: string) => pushToast('success', title, description),
-    error: (title: string, description?: string) => pushToast('error', title, description),
-    info: (title: string, description?: string) => pushToast('info', title, description),
-    warning: (title: string, description?: string) => pushToast('warning', title, description),
-  };
+  // Stable, so it can be listed in hook dependencies.
+  const toast = useMemo(
+    () => ({
+      success: (title: string, description?: string) => pushToast('success', title, description),
+      error: (title: string, description?: string) => pushToast('error', title, description),
+      info: (title: string, description?: string) => pushToast('info', title, description),
+      warning: (title: string, description?: string) => pushToast('warning', title, description),
+    }),
+    [pushToast]
+  );
 
   const confirm = useCallback((options: ConfirmOptions): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -103,10 +107,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             info: 'rgba(99, 102, 241, 0.45)',
           };
           const iconMap: Record<ToastType, React.ReactNode> = {
-            success: <CheckCircle2 size={18} color="#10b981" />,
-            error: <AlertCircle size={18} color="#ef4444" />,
-            warning: <AlertTriangle size={18} color="#f59e0b" />,
-            info: <Info size={18} color="#6366f1" />,
+            success: <CheckCircle2 size={18} color="var(--success)" />,
+            error: <AlertCircle size={18} color="var(--danger)" />,
+            warning: <AlertTriangle size={18} color="var(--warning)" />,
+            info: <Info size={18} color="var(--primary)" />,
           };
 
           return (
@@ -114,7 +118,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={item.id}
               style={{
                 pointerEvents: 'auto',
-                background: 'rgba(15, 23, 42, 0.96)',
+                background: 'var(--bg-inset)',
                 border: `1px solid ${borderMap[item.type]}`,
                 borderRadius: '12px',
                 padding: '12px 14px',
@@ -122,7 +126,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '10px',
-                color: '#f8fafc',
+                color: 'var(--text-main)',
               }}
             >
               <div style={{ marginTop: '1px', flexShrink: 0 }}>{iconMap[item.type]}</div>
@@ -134,7 +138,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   <div
                     style={{
                       fontSize: '11.5px',
-                      color: '#94a3b8',
+                      color: 'var(--text-muted)',
                       marginTop: '3px',
                       wordBreak: 'break-word',
                     }}
@@ -148,7 +152,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#64748b',
+                  color: 'var(--text-dim)',
                   cursor: 'pointer',
                   padding: '2px',
                 }}
@@ -170,13 +174,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
               <AlertTriangle
                 size={22}
-                color={confirmState.options.danger ? '#ef4444' : '#f59e0b'}
+                color={confirmState.options.danger ? 'var(--danger)' : 'var(--warning)'}
               />
               <h3 style={{ fontSize: '16px', fontWeight: 800 }}>
                 {confirmState.options.title}
               </h3>
             </div>
-            <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: 1.6, marginBottom: '20px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '20px' }}>
               {confirmState.options.message}
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
@@ -191,7 +195,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 className={confirmState.options.danger ? 'btn btn-danger' : 'btn btn-primary'}
                 style={
                   confirmState.options.danger
-                    ? { background: '#ef4444', color: 'white' }
+                    ? { background: '#dc2626', color: 'white' }
                     : undefined
                 }
               >

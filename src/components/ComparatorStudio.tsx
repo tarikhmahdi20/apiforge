@@ -6,7 +6,6 @@ import {
   GitCompare,
   Play,
   Download,
-  CheckCircle2,
   RefreshCw,
   Layers,
   Check,
@@ -617,19 +616,19 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <GitCompare size={22} color="#818cf8" /> API Parity Comparator &amp; Migration Audit Studio
+            <GitCompare size={22} color="var(--accent)" /> API Parity Comparator &amp; Migration Audit Studio
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Compare Baseline vs Target collections (1-to-1 or 1-to-N), inspect side-by-side JSON diffs, edit &amp; save endpoint cURLs, and export Executive QA Reports
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button type="button" onClick={() => openImportModal(null)} className="btn btn-secondary">
-            <Upload size={14} color="#38bdf8" /> Import Collection
+            <Upload size={14} color="var(--info)" /> Import Collection
           </button>
           <button type="button" onClick={handleAnalyzeParamSync} className="btn btn-secondary">
-            <Wand2 size={14} color="#fbbf24" /> Auto-Sync Missing Params
+            <Wand2 size={14} color="var(--warning)" /> Auto-Sync Missing Params
           </button>
           <button
             type="button"
@@ -637,7 +636,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             className="btn btn-secondary"
             title="Manually override Baseline -> Target endpoint pairing"
           >
-            <Link2 size={14} color="#a5b4fc" /> Endpoint Pairing ({Object.keys(manualMappings).length})
+            <Link2 size={14} color="var(--accent)" /> Endpoint Pairing ({Object.keys(manualMappings).length})
           </button>
         </div>
       </div>
@@ -668,7 +667,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             style={{
               padding: '14px',
               borderRadius: '10px',
-              background: 'rgba(15, 23, 42, 0.7)',
+              background: 'var(--bg-inset)',
               border: '1px solid rgba(56, 189, 248, 0.3)',
               display: 'flex',
               flexDirection: 'column',
@@ -676,10 +675,10 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             }}
           >
             <div className="flex items-center justify-between">
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--info)', textTransform: 'uppercase' }}>
                 🏛️ Baseline Collection (Source of Truth)
               </span>
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                 {baselineCollectionObj?.requests?.length || 0} endpoints
               </span>
             </div>
@@ -699,7 +698,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
 
             <div className="grid-cols-2">
               <div>
-                <label style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 700 }}>
+                <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>
                   <Globe size={11} style={{ display: 'inline', marginRight: 4 }} /> Baseline Environment
                 </label>
                 <select
@@ -717,7 +716,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 700 }}>
+                <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>
                   <Key size={11} style={{ display: 'inline', marginRight: 4 }} /> Baseline Token Override
                 </label>
                 <input
@@ -737,7 +736,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             style={{
               padding: '14px',
               borderRadius: '10px',
-              background: 'rgba(15, 23, 42, 0.7)',
+              background: 'var(--bg-inset)',
               border: '1px solid rgba(52, 211, 153, 0.3)',
               display: 'flex',
               flexDirection: 'column',
@@ -745,10 +744,10 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             }}
           >
             <div className="flex items-center justify-between">
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#34d399', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--success)', textTransform: 'uppercase' }}>
                 🚀 Target Collection(s) (New Gateway / v2)
               </span>
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                 {targetIds.length} selected
               </span>
             </div>
@@ -764,7 +763,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                     className={selected ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                     style={
                       selected
-                        ? { background: '#059669', borderColor: '#10b981' }
+                        ? { background: '#059669', borderColor: 'var(--success)' }
                         : undefined
                     }
                   >
@@ -776,7 +775,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
 
             <div className="grid-cols-2">
               <div>
-                <label style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 700 }}>
+                <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>
                   <Globe size={11} style={{ display: 'inline', marginRight: 4 }} /> Target Environment
                 </label>
                 <select
@@ -794,7 +793,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 700 }}>
+                <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>
                   <Key size={11} style={{ display: 'inline', marginRight: 4 }} /> Target Token Override
                 </label>
                 <input
@@ -811,7 +810,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
         </div>
 
         {/* Comparison Engine Controls Row */}
-        <div
+        <div className="stack-sm"
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 2fr auto',
@@ -820,7 +819,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           }}
         >
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Diff Engine Mode
             </label>
             <select
@@ -837,7 +836,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Ignored Dynamic Fields (comma-separated, supports wildcards like *.updatedAt)
             </label>
             <input
@@ -882,8 +881,8 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             style={{
               padding: '12px',
               borderRadius: '10px',
-              background: '#090d16',
-              border: '1px solid #1e293b',
+              background: 'var(--code-bg)',
+              border: '1px solid var(--border-color)',
               display: 'flex',
               flexDirection: 'column',
               gap: '8px',
@@ -1093,11 +1092,11 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           <div className="flex items-center justify-between">
             <div>
               <h3 style={{ fontSize: '15px', fontWeight: 800 }}>Multi-Case Parity Scenario Matrix</h3>
-              <p style={{ fontSize: '12px', color: '#94a3b8' }}>
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 Verify that Baseline and Target behave identically across Happy Path, Unauthenticated, and Validation scenarios
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               <button
                 type="button"
                 onClick={() =>
@@ -1137,8 +1136,8 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 style={{
                   padding: '12px',
                   borderRadius: '10px',
-                  background: '#0b0f19',
-                  border: tc.enabled ? '1px solid #334155' : '1px solid #1e293b',
+                  background: 'var(--code-bg)',
+                  border: tc.enabled ? '1px solid var(--border-color)' : '1px solid var(--border-color)',
                   opacity: tc.enabled ? 1 : 0.6,
                 }}
               >
@@ -1157,7 +1156,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                   </label>
                   <span className="badge badge-post" style={{ fontSize: '9.5px' }}>{tc.badge}</span>
                 </div>
-                <p style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>{tc.description}</p>
+                <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{tc.description}</p>
               </div>
             ))}
           </div>
@@ -1216,18 +1215,18 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
             <div>
               <h2 style={{ fontSize: '17px', fontWeight: 800 }}>{comparisonRun.name}</h2>
-              <div style={{ display: 'flex', gap: '12px', fontSize: '12px', color: '#94a3b8', marginTop: '4px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '12px', fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', flexWrap: 'wrap' }}>
                 <span>
-                  Total: <strong style={{ color: '#e2e8f0' }}>{comparisonRun.summary?.totalEndpoints || 0}</strong>
+                  Total: <strong style={{ color: 'var(--text-secondary)' }}>{comparisonRun.summary?.totalEndpoints || 0}</strong>
                 </span>
                 <span>
-                  Matched: <strong style={{ color: '#34d399' }}>{comparisonRun.summary?.totalMatched || 0}</strong>
+                  Matched: <strong style={{ color: 'var(--success)' }}>{comparisonRun.summary?.totalMatched || 0}</strong>
                 </span>
                 <span>
-                  Divergences: <strong style={{ color: '#f87171' }}>{comparisonRun.summary?.totalDiffs || 0}</strong>
+                  Divergences: <strong style={{ color: 'var(--danger)' }}>{comparisonRun.summary?.totalDiffs || 0}</strong>
                 </span>
                 <span>
-                  Compatibility Rate: <strong style={{ color: '#38bdf8' }}>{comparisonRun.summary?.matchRate || 0}%</strong>
+                  Compatibility Rate: <strong style={{ color: 'var(--info)' }}>{comparisonRun.summary?.matchRate || 0}%</strong>
                 </span>
               </div>
             </div>
@@ -1251,7 +1250,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 }}
                 className="btn btn-secondary btn-sm"
               >
-                <FileSpreadsheet size={13} color="#34d399" /> Excel (.xlsx)
+                <FileSpreadsheet size={13} color="var(--success)" /> Excel (.xlsx)
               </button>
               <button
                 type="button"
@@ -1261,7 +1260,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 }}
                 className="btn btn-secondary btn-sm"
               >
-                <FileText size={13} color="#f87171" /> PDF (.pdf)
+                <FileText size={13} color="var(--danger)" /> PDF (.pdf)
               </button>
               <button
                 type="button"
@@ -1271,7 +1270,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 }}
                 className="btn btn-secondary btn-sm"
               >
-                <FileCode size={13} color="#38bdf8" /> .HTML
+                <FileCode size={13} color="var(--info)" /> .HTML
               </button>
               <button
                 type="button"
@@ -1328,7 +1327,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           {/* Search + Verdict Filter Tabs */}
           <div className="flex items-center justify-between" style={{ gap: '10px', flexWrap: 'wrap' }}>
             <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-              <Search size={14} style={{ position: 'absolute', left: 12, top: 10, color: '#64748b' }} />
+              <Search size={14} style={{ position: 'absolute', left: 12, top: 10, color: 'var(--text-dim)' }} />
               <input
                 className="form-input"
                 style={{ paddingLeft: '34px' }}
@@ -1371,8 +1370,8 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                   key={idx}
                   style={{
                     borderRadius: '10px',
-                    background: '#0b0f19',
-                    border: isOpen ? '1px solid #6366f1' : '1px solid #1e293b',
+                    background: 'var(--code-bg)',
+                    border: isOpen ? '1px solid var(--primary)' : '1px solid var(--border-color)',
                     overflow: 'hidden',
                   }}
                 >
@@ -1396,7 +1395,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                       <span style={{ fontWeight: 700, fontSize: '13.5px' }}>
                         {item.name || item.endpoint}
                       </span>
-                      <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                      <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>
                         HTTP {item.baselineStatusCode ?? '-'} → {item.targetStatusCode ?? '-'}
                       </span>
                     </div>
@@ -1409,7 +1408,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                           className="btn btn-secondary btn-sm"
                           title="Edit Baseline Endpoint cURL & Save to Collection"
                         >
-                          <Terminal size={11} color="#38bdf8" /> Edit Base cURL
+                          <Terminal size={11} color="var(--info)" /> Edit Base cURL
                         </button>
                       )}
                       {item.targetRequestId && (
@@ -1419,7 +1418,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                           className="btn btn-secondary btn-sm"
                           title="Edit Target Endpoint cURL & Save to Collection"
                         >
-                          <Terminal size={11} color="#34d399" /> Edit Target cURL
+                          <Terminal size={11} color="var(--success)" /> Edit Target cURL
                         </button>
                       )}
                       <span className={`badge ${isGood ? 'badge-passed' : 'badge-changed'}`}>
@@ -1432,8 +1431,8 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                     <div
                       style={{
                         padding: '14px 16px',
-                        borderTop: '1px solid #1e293b',
-                        background: '#050811',
+                        borderTop: '1px solid var(--border-color)',
+                        background: 'var(--code-bg)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '14px',
@@ -1444,9 +1443,9 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                           padding: '8px 12px',
                           borderRadius: '6px',
                           background: 'rgba(56, 189, 248, 0.08)',
-                          borderLeft: '3px solid #38bdf8',
+                          borderLeft: '3px solid var(--info)',
                           fontSize: '12px',
-                          color: '#bae6fd',
+                          color: 'var(--info)',
                         }}
                       >
                         <strong>Audit Finding:</strong> {item.findingAudit}
@@ -1454,9 +1453,9 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
 
                       {/* Side-by-Side cURLs with Copy & Edit */}
                       <div className="grid-cols-2">
-                        <div style={{ background: '#0b0f19', border: '1px solid #1e293b', borderRadius: '8px', padding: '10px' }}>
+                        <div style={{ background: 'var(--code-bg)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
                           <div className="flex items-center justify-between" style={{ marginBottom: '6px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#38bdf8' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--info)' }}>
                               🏛️ Baseline cURL (HTTP {item.baselineStatusCode ?? '-'} • {item.baselineResponseTime ?? 0}ms)
                             </span>
                             <button
@@ -1464,18 +1463,18 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                               onClick={() => handleCopy(item.baselineCurl || '', `bc_${idx}`)}
                               className="btn btn-secondary btn-sm"
                             >
-                              {copiedId === `bc_${idx}` ? <Check size={11} color="#10b981" /> : <Copy size={11} />}
+                              {copiedId === `bc_${idx}` ? <Check size={11} color="var(--success)" /> : <Copy size={11} />}
                               Copy
                             </button>
                           </div>
-                          <pre className="font-mono" style={{ fontSize: '11px', color: '#cbd5e1', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '130px', overflow: 'auto' }}>
+                          <pre className="font-mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '130px', overflow: 'auto' }}>
                             {item.baselineCurl}
                           </pre>
                         </div>
 
-                        <div style={{ background: '#0b0f19', border: '1px solid #1e293b', borderRadius: '8px', padding: '10px' }}>
+                        <div style={{ background: 'var(--code-bg)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
                           <div className="flex items-center justify-between" style={{ marginBottom: '6px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#34d399' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--success)' }}>
                               🚀 Target cURL (HTTP {item.targetStatusCode ?? '-'} • {item.responseTime ?? 0}ms)
                             </span>
                             <button
@@ -1483,11 +1482,11 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                               onClick={() => handleCopy(item.targetCurl || '', `tc_${idx}`)}
                               className="btn btn-secondary btn-sm"
                             >
-                              {copiedId === `tc_${idx}` ? <Check size={11} color="#10b981" /> : <Copy size={11} />}
+                              {copiedId === `tc_${idx}` ? <Check size={11} color="var(--success)" /> : <Copy size={11} />}
                               Copy
                             </button>
                           </div>
-                          <pre className="font-mono" style={{ fontSize: '11px', color: '#cbd5e1', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '130px', overflow: 'auto' }}>
+                          <pre className="font-mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '130px', overflow: 'auto' }}>
                             {item.targetCurl}
                           </pre>
                         </div>
@@ -1522,7 +1521,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 <X size={14} />
               </button>
             </div>
-            <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '14px' }}>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
               Leave on <strong>Auto-Match</strong> for intelligent 1-to-1 path/method pairing, or explicitly bind renamed routes (e.g., <code>/get-user</code> → <code>/v2/users/profile</code>).
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1536,8 +1535,8 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                     alignItems: 'center',
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    background: '#0b0f19',
-                    border: '1px solid #1e293b',
+                    background: 'var(--code-bg)',
+                    border: '1px solid var(--border-color)',
                   }}
                 >
                   <div style={{ fontSize: '12px' }}>
@@ -1584,7 +1583,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           <div className="glass-panel" style={{ width: '100%', maxWidth: '720px', padding: '24px', maxHeight: '86vh', overflowY: 'auto' }}>
             <div className="flex items-center justify-between" style={{ marginBottom: '12px' }}>
               <h2 style={{ fontSize: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Wand2 size={18} color="#fbbf24" /> Parameter &amp; Header Auto-Sync Analyzer
+                <Wand2 size={18} color="var(--warning)" /> Parameter &amp; Header Auto-Sync Analyzer
               </h2>
               <button onClick={() => setShowParamFixerModal(false)} className="btn btn-secondary btn-sm">
                 <X size={14} />
@@ -1592,16 +1591,16 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             </div>
 
             {syncAnalyzing && !syncPreviewData ? (
-              <div style={{ padding: '32px', textAlign: 'center', color: '#94a3b8' }}>
+              <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
                 Analyzing Baseline vs Target query parameters and headers...
               </div>
             ) : syncPreviewData ? (
               <div className="space-y-4">
-                <div style={{ fontSize: '12.5px', color: '#cbd5e1' }}>
+                <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                   Matched <strong>{syncPreviewData.totalMatchedEndpoints}</strong> of{' '}
                   <strong>{syncPreviewData.totalEndpoints}</strong> endpoints. Found{' '}
-                  <strong style={{ color: '#fbbf24' }}>{syncPreviewData.totalMissingParamsCount}</strong> missing query params and{' '}
-                  <strong style={{ color: '#38bdf8' }}>{syncPreviewData.totalMissingHeadersCount}</strong> missing headers in Target.
+                  <strong style={{ color: 'var(--warning)' }}>{syncPreviewData.totalMissingParamsCount}</strong> missing query params and{' '}
+                  <strong style={{ color: 'var(--info)' }}>{syncPreviewData.totalMissingHeadersCount}</strong> missing headers in Target.
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>

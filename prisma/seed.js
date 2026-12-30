@@ -16,6 +16,12 @@ async function main() {
     },
   });
 
+  // Sample data is added once, so running the seed again cannot duplicate it.
+  if (await prisma.collection.count({ where: { workspaceId: workspace.id } })) {
+    console.log('The default workspace already has collections. Nothing was added.');
+    return;
+  }
+
   // Create Default User
   await prisma.user.upsert({
     where: { email: 'admin@apiforge.io' },

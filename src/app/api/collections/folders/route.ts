@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
@@ -19,8 +20,8 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json(folder, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -41,8 +42,8 @@ export async function PUT(req: Request) {
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -56,8 +57,8 @@ export async function DELETE(req: Request) {
 
     await prisma.collectionFolder.delete({ where: { id } });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 

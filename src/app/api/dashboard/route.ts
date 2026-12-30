@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request) {
+  // A load test counts thousands of requests, which would drown out the functional results.
+  const type = { not: 'PERFORMANCE' };
   try {
     const { searchParams } = new URL(req.url);
     const workspaceId = searchParams.get('workspaceId') || 'default-workspace-id';
@@ -21,7 +24,7 @@ export async function GET(req: Request) {
       prisma.environment.count({ where: { workspaceId } }),
       prisma.mockEndpoint.count({ where: { workspaceId, enabled: true } }),
       prisma.testRun.aggregate({
-        where: { workspaceId },
+        where: { workspaceId, type },
         _count: { id: true },
         _sum: {
           passedTests: true,
@@ -30,7 +33,7 @@ export async function GET(req: Request) {
         },
       }),
       prisma.testRun.findMany({
-        where: { workspaceId },
+        where: { workspaceId, type },
         orderBy: { createdAt: 'desc' },
         take: 14,
       }),
@@ -81,6 +84,7 @@ export async function GET(req: Request) {
     const runsLast7Days = await prisma.testRun.findMany({
       where: {
         workspaceId,
+        type,
         createdAt: { gte: sevenDaysAgo },
       },
       select: {
@@ -128,22 +132,7 @@ export async function GET(req: Request) {
       recentComparisons,
       slowestApis,
     });
-  } catch (error: any) {
-    console.error('Dashboard stats error:', error);
-    return NextResponse.json({
-      totalCollections: 0,
-      totalRequests: 0,
-      totalEnvironments: 0,
-      totalMocks: 0,
-      totalTestRuns: 0,
-      passRate: 0,
-      avgResponseTime: 0,
-      passedCount: 0,
-      failedCount: 0,
-      trendData: [],
-      recentRuns: [],
-      recentComparisons: [],
-      slowestApis: [],
-    });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

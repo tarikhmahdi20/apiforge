@@ -22,6 +22,8 @@ model Workspace {
   curlComparisons CurlComparison[]
   mockEndpoints MockEndpoint[]
   auditLogs   AuditLog[]
+  requestHistory RequestHistory[]
+  apiSpecs    ApiSpec[]
 }
 
 model User {
@@ -83,6 +85,8 @@ model ApiRequest {
   preScript    String            @default("")
   postScript   String            @default("")
   assertions   Json              @default("[]")
+  /// Per-request overrides: { timeoutMs, followRedirects }
+  settings     Json              @default("{}")
   order        Int               @default(0)
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
@@ -252,4 +256,35 @@ model Report {
   format      String   // PDF, HTML, EXCEL, JSON, CSV
   data        Json
   createdAt   DateTime @default(now())
+}
+
+/// One row per request sent from the request builder. Secrets are redacted before insert.
+model RequestHistory {
+  id           String    @id @default(uuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name         String
+  method       String
+  url          String
+  statusCode   Int
+  responseTime Int
+  responseSize Int
+  request      Json      @default("{}")
+  error        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+/// A stored version of an OpenAPI / Swagger document, used for breaking-change checks.
+model ApiSpec {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  version     String
+  document    Json
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, name, version])
 }

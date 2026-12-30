@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
@@ -21,8 +22,8 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
     }
 
     return NextResponse.json(collection);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -55,8 +56,8 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -80,7 +81,7 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     }
 
     return NextResponse.json({ success: true, message: 'Collection deleted' });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

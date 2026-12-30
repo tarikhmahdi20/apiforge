@@ -128,7 +128,8 @@ function ReportsHubInner() {
         `/api/history?workspaceId=${encodeURIComponent(activeWorkspaceId || 'default-workspace-id')}`
       );
       const data = await res.json();
-      const runs = Array.isArray(data.runs) ? data.runs : [];
+      if (!res.ok) throw new Error(data.error || 'Could not load reports');
+      const runs = Array.isArray(data.runs) ? data.runs.filter((r: any) => r.type !== 'PERFORMANCE') : [];
       const comps = Array.isArray(data.comparisons) ? data.comparisons : [];
       setTestRuns(runs);
       setComparisons(comps);
@@ -315,9 +316,9 @@ function ReportsHubInner() {
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <FileText size={22} color="#38bdf8" /> Executive QA &amp; Parity Reports Hub
+            <FileText size={22} color="var(--info)" /> Executive QA &amp; Parity Reports Hub
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Inspect historical runs &amp; comparisons and export multi-sheet Excel (.xlsx), Vector PDF (.pdf), Interactive HTML, CSV, and JUnit XML
           </p>
         </div>
@@ -332,8 +333,8 @@ function ReportsHubInner() {
               cursor: 'pointer',
               padding: '6px 10px',
               borderRadius: '8px',
-              background: 'rgba(15, 23, 42, 0.7)',
-              border: '1px solid #334155',
+              background: 'var(--bg-inset)',
+              border: '1px solid var(--border-color)',
             }}
           >
             <input
@@ -341,7 +342,7 @@ function ReportsHubInner() {
               checked={settings.maskSecretsInReports}
               onChange={(e) => updateSettings({ maskSecretsInReports: e.target.checked })}
             />
-            <ShieldCheck size={14} color="#34d399" /> Mask Tokens in Exports
+            <ShieldCheck size={14} color="var(--success)" /> Mask Tokens in Exports
           </label>
 
           <button type="button" onClick={loadReports} className="btn btn-secondary btn-sm">
@@ -360,7 +361,7 @@ function ReportsHubInner() {
       <div className="glass-card space-y-4">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: '280px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Select Execution or Parity Report
             </label>
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
@@ -423,21 +424,21 @@ function ReportsHubInner() {
                 onClick={() => exportAsExcelXLSX(slug, activeReport, settings.maskSecretsInReports)}
                 className="btn btn-secondary btn-sm"
               >
-                <FileSpreadsheet size={13} color="#34d399" /> Excel (.xlsx)
+                <FileSpreadsheet size={13} color="var(--success)" /> Excel (.xlsx)
               </button>
               <button
                 type="button"
                 onClick={() => exportAsPDF(slug, activeReport, settings.maskSecretsInReports)}
                 className="btn btn-secondary btn-sm"
               >
-                <FileText size={13} color="#f87171" /> PDF (.pdf)
+                <FileText size={13} color="var(--danger)" /> PDF (.pdf)
               </button>
               <button
                 type="button"
                 onClick={() => exportAsHTML(slug, activeReport, settings.maskSecretsInReports)}
                 className="btn btn-secondary btn-sm"
               >
-                <FileCode size={13} color="#38bdf8" /> .HTML
+                <FileCode size={13} color="var(--info)" /> .HTML
               </button>
               <button
                 type="button"
@@ -477,26 +478,26 @@ function ReportsHubInner() {
         <div className="space-y-4">
           <div className="grid-cols-4">
             <div className="glass-card">
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', fontWeight: 700 }}>Total Evaluated</div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 700 }}>Total Evaluated</div>
               <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '6px' }}>
                 {activeReport.summary.total}
               </div>
             </div>
             <div className="glass-card">
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', fontWeight: 700 }}>Passed / Matched</div>
-              <div style={{ fontSize: '26px', fontWeight: 800, color: '#34d399', marginTop: '6px' }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 700 }}>Passed / Matched</div>
+              <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--success)', marginTop: '6px' }}>
                 {activeReport.summary.passedOrMatched}
               </div>
             </div>
             <div className="glass-card">
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', fontWeight: 700 }}>Failed / Diverged</div>
-              <div style={{ fontSize: '26px', fontWeight: 800, color: '#f87171', marginTop: '6px' }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 700 }}>Failed / Diverged</div>
+              <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--danger)', marginTop: '6px' }}>
                 {activeReport.summary.failedOrChanged}
               </div>
             </div>
             <div className="glass-card">
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', fontWeight: 700 }}>Pass / Compatibility Rate</div>
-              <div style={{ fontSize: '26px', fontWeight: 800, color: '#38bdf8', marginTop: '6px' }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 700 }}>Pass / Compatibility Rate</div>
+              <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--info)', marginTop: '6px' }}>
                 {activeReport.summary.rate}%
               </div>
             </div>
@@ -505,7 +506,7 @@ function ReportsHubInner() {
           <div className="glass-card space-y-4">
             <div className="flex items-center justify-between" style={{ gap: '10px', flexWrap: 'wrap' }}>
               <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
-                <Search size={14} style={{ position: 'absolute', left: 12, top: '10px', color: '#64748b' }} />
+                <Search size={14} style={{ position: 'absolute', left: 12, top: '10px', color: 'var(--text-dim)' }} />
                 <input
                   className="form-input"
                   style={{ paddingLeft: '34px' }}
@@ -540,8 +541,8 @@ function ReportsHubInner() {
                     key={item.id || idx}
                     style={{
                       borderRadius: '10px',
-                      background: '#0b0f19',
-                      border: isOpen ? '1px solid #6366f1' : '1px solid #1e293b',
+                      background: 'var(--code-bg)',
+                      border: isOpen ? '1px solid var(--primary)' : '1px solid var(--border-color)',
                       overflow: 'hidden',
                     }}
                   >
@@ -563,14 +564,14 @@ function ReportsHubInner() {
                           {item.method}
                         </span>
                         <span style={{ fontWeight: 700, fontSize: '13.5px' }}>{item.name}</span>
-                        <span className="font-mono" style={{ fontSize: '11px', color: '#64748b' }}>
+                        <span className="font-mono" style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                           {item.url}
                         </span>
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         {item.responseTime !== undefined && (
-                          <span className="font-mono" style={{ fontSize: '11.5px', color: '#fbbf24' }}>
+                          <span className="font-mono" style={{ fontSize: '11.5px', color: 'var(--warning)' }}>
                             {item.responseTime}ms
                           </span>
                         )}
@@ -584,15 +585,15 @@ function ReportsHubInner() {
                       <div
                         style={{
                           padding: '14px 16px',
-                          borderTop: '1px solid #1e293b',
-                          background: '#050811',
+                          borderTop: '1px solid var(--border-color)',
+                          background: 'var(--code-bg)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '12px',
                         }}
                       >
                         {(item.findingAudit || item.error) && (
-                          <div style={{ fontSize: '12px', color: '#bae6fd' }}>
+                          <div style={{ fontSize: '12px', color: 'var(--info)' }}>
                             <strong>Audit Finding:</strong> {item.findingAudit || item.error}
                           </div>
                         )}
@@ -632,7 +633,7 @@ function ReportsHubInner() {
 
 export default function ReportsPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '32px', color: '#94a3b8' }}>Loading Reports Hub...</div>}>
+    <Suspense fallback={<div style={{ padding: '32px', color: 'var(--text-muted)' }}>Loading Reports Hub...</div>}>
       <ReportsHubInner />
     </Suspense>
   );

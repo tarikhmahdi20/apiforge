@@ -451,15 +451,15 @@ export default function EnvironmentsPage() {
             style={{
               fontSize: '22px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
             }}
           >
-            <Globe size={22} color="#818cf8" /> Environments &amp; Secret Vault
+            <Globe size={22} color="var(--accent)" /> Environments &amp; Secret Vault
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Manage workspace-scoped environments, secret masking, Postman / <code>.env</code> imports &amp; exports, and dynamic runtime variables
           </p>
         </div>
@@ -488,15 +488,15 @@ export default function EnvironmentsPage() {
                 style={{
                   fontSize: '16px',
                   fontWeight: 800,
-                  color: 'white',
+                  color: 'var(--text-main)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
                 }}
               >
-                <Upload size={18} color="#818cf8" /> Import Environment Variables
+                <Upload size={18} color="var(--accent)" /> Import Environment Variables
               </h2>
-              <span style={{ fontSize: '11px', color: '#818cf8', fontWeight: 700 }}>
+              <span style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: 700 }}>
                 .env / JSON / Postman Environment
               </span>
             </div>
@@ -508,11 +508,11 @@ export default function EnvironmentsPage() {
                 justifyContent: 'space-between',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: '#0b1120',
-                border: '1px dashed #334155',
+                background: 'var(--code-bg)',
+                border: '1px dashed var(--border-color)',
               }}
             >
-              <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 Upload a <code>.env</code> or <code>.postman_environment.json</code> file:
               </span>
               <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
@@ -532,7 +532,7 @@ export default function EnvironmentsPage() {
               placeholder={`baseUrl=https://api.staging.example.com\napiVersion=v2\nauthToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\ntimeoutMs=15000`}
               rows={9}
               className="form-input font-mono"
-              style={{ fontSize: '12px', color: '#38bdf8', resize: 'vertical' }}
+              style={{ fontSize: '12px', color: 'var(--info)', resize: 'vertical' }}
             />
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
@@ -561,7 +561,7 @@ export default function EnvironmentsPage() {
               gap: '16px',
             }}
           >
-            <h2 style={{ fontSize: '16px', fontWeight: 800, color: 'white' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-main)' }}>
               Create New Environment
             </h2>
             <div>
@@ -569,7 +569,7 @@ export default function EnvironmentsPage() {
                 style={{
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#e2e8f0',
+                  color: 'var(--text-secondary)',
                   display: 'block',
                   marginBottom: '6px',
                 }}
@@ -593,7 +593,7 @@ export default function EnvironmentsPage() {
                   gap: '8px',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#fbbf24',
+                  color: 'var(--warning)',
                   cursor: 'pointer',
                 }}
               >
@@ -601,7 +601,7 @@ export default function EnvironmentsPage() {
                   type="checkbox"
                   checked={isProd}
                   onChange={(e) => setIsProd(e.target.checked)}
-                  style={{ accentColor: '#ef4444' }}
+                  style={{ accentColor: 'var(--danger)' }}
                 />
                 Production Environment (Enable Safe Mode Guard)
               </label>
@@ -613,7 +613,7 @@ export default function EnvironmentsPage() {
                   gap: '8px',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#38bdf8',
+                  color: 'var(--info)',
                   cursor: 'pointer',
                 }}
               >
@@ -621,13 +621,13 @@ export default function EnvironmentsPage() {
                   type="checkbox"
                   checked={isDefaultNew}
                   onChange={(e) => setIsDefaultNew(e.target.checked)}
-                  style={{ accentColor: '#38bdf8' }}
+                  style={{ accentColor: 'var(--info)' }}
                 />
                 Set as Workspace Default
               </label>
             </div>
 
-            <div style={{ borderTop: '1px solid #1e293b', paddingTop: '12px' }}>
+            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
               <div
                 style={{
                   display: 'flex',
@@ -636,7 +636,7 @@ export default function EnvironmentsPage() {
                   marginBottom: '8px',
                 }}
               >
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#818cf8' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent)' }}>
                   Initial Variables ({newEnvVars.length})
                 </span>
                 <button
@@ -704,7 +704,7 @@ export default function EnvironmentsPage() {
                     <label
                       style={{
                         fontSize: '10.5px',
-                        color: '#94a3b8',
+                        color: 'var(--text-muted)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
@@ -731,7 +731,7 @@ export default function EnvironmentsPage() {
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#ef4444',
+                        color: 'var(--danger)',
                         cursor: 'pointer',
                       }}
                     >
@@ -755,7 +755,7 @@ export default function EnvironmentsPage() {
       )}
 
       {/* Main Grid: Environments List + Variables Editor */}
-      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '20px' }}>
+      <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '20px' }}>
         {/* Left Sidebar */}
         <div className="glass-card flex-col" style={{ gap: '8px', padding: '16px', height: 'fit-content' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px 4px' }}>
@@ -763,7 +763,7 @@ export default function EnvironmentsPage() {
               style={{
                 fontSize: '11px',
                 fontWeight: 800,
-                color: '#64748b',
+                color: 'var(--text-dim)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
               }}
@@ -773,7 +773,7 @@ export default function EnvironmentsPage() {
           </div>
 
           {environments.length === 0 && (
-            <div style={{ padding: '16px 8px', fontSize: '12px', color: '#64748b', textAlign: 'center' }}>
+            <div style={{ padding: '16px 8px', fontSize: '12px', color: 'var(--text-dim)', textAlign: 'center' }}>
               No environments yet in this workspace.
             </div>
           )}
@@ -795,9 +795,9 @@ export default function EnvironmentsPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  background: isSelected ? 'rgba(99, 102, 241, 0.22)' : 'rgba(15, 23, 42, 0.45)',
-                  border: isSelected ? '1px solid #6366f1' : '1px solid #1e293b',
-                  color: isSelected ? 'white' : '#cbd5e1',
+                  background: isSelected ? 'rgba(99, 102, 241, 0.22)' : 'var(--bg-inset)',
+                  border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+                  color: isSelected ? 'var(--text-main)' : 'var(--text-secondary)',
                   transition: 'all 0.15s',
                 }}
               >
@@ -809,8 +809,8 @@ export default function EnvironmentsPage() {
                       height: '8px',
                       borderRadius: '50%',
                       flexShrink: 0,
-                      background: isHeaderActive ? '#10b981' : '#475569',
-                      boxShadow: isHeaderActive ? '0 0 8px #10b981' : 'none',
+                      background: isHeaderActive ? 'var(--success)' : 'var(--text-dim)',
+                      boxShadow: isHeaderActive ? '0 0 8px var(--success)' : 'none',
                     }}
                   />
                   <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -820,7 +820,7 @@ export default function EnvironmentsPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
                   {env.isDefault && (
                     <span title="Workspace Default">
-                      <Star size={12} color="#fbbf24" fill="#fbbf24" />
+                      <Star size={12} color="var(--warning)" fill="var(--warning)" />
                     </span>
                   )}
                   {env.isProduction && (
@@ -831,7 +831,7 @@ export default function EnvironmentsPage() {
                         padding: '1px 5px',
                         borderRadius: '4px',
                         background: 'rgba(239, 68, 68, 0.25)',
-                        color: '#fca5a5',
+                        color: 'var(--danger)',
                       }}
                     >
                       PROD
@@ -843,7 +843,7 @@ export default function EnvironmentsPage() {
                       padding: '1px 6px',
                       borderRadius: '4px',
                       background: 'rgba(0,0,0,0.35)',
-                      color: '#94a3b8',
+                      color: 'var(--text-muted)',
                     }}
                   >
                     {env.variables?.length || 0}
@@ -867,15 +867,15 @@ export default function EnvironmentsPage() {
               marginTop: '12px',
               padding: '12px',
               borderRadius: '10px',
-              background: '#090d16',
-              border: '1px solid #1e293b',
+              background: 'var(--code-bg)',
+              border: '1px solid var(--border-color)',
             }}
           >
             <div
               style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: '#a5b4fc',
+                color: 'var(--accent)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -884,12 +884,12 @@ export default function EnvironmentsPage() {
             >
               <Sparkles size={12} /> Built-In Dynamic Tokens
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '10.5px', color: '#94a3b8' }}>
-              <div><code style={{ color: '#38bdf8' }}>{'{{$uuid}}'}</code> — Random UUID v4</div>
-              <div><code style={{ color: '#38bdf8' }}>{'{{$timestamp}}'}</code> — Unix epoch sec</div>
-              <div><code style={{ color: '#38bdf8' }}>{'{{$isoTimestamp}}'}</code> — ISO-8601 UTC</div>
-              <div><code style={{ color: '#38bdf8' }}>{'{{$randomInt}}'}</code> — Random integer</div>
-              <div><code style={{ color: '#38bdf8' }}>{'{{$randomEmail}}'}</code> — QA test email</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '10.5px', color: 'var(--text-muted)' }}>
+              <div><code style={{ color: 'var(--info)' }}>{'{{$uuid}}'}</code> — Random UUID v4</div>
+              <div><code style={{ color: 'var(--info)' }}>{'{{$timestamp}}'}</code> — Unix epoch sec</div>
+              <div><code style={{ color: 'var(--info)' }}>{'{{$isoTimestamp}}'}</code> — ISO-8601 UTC</div>
+              <div><code style={{ color: 'var(--info)' }}>{'{{$randomInt}}'}</code> — Random integer</div>
+              <div><code style={{ color: 'var(--info)' }}>{'{{$randomEmail}}'}</code> — QA test email</div>
             </div>
           </div>
         </div>
@@ -904,7 +904,7 @@ export default function EnvironmentsPage() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'flex-start',
-                  borderBottom: '1px solid #1e293b',
+                  borderBottom: '1px solid var(--border-color)',
                   paddingBottom: '16px',
                   flexWrap: 'wrap',
                   gap: '14px',
@@ -912,7 +912,7 @@ export default function EnvironmentsPage() {
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, minWidth: '240px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Edit3 size={14} color="#818cf8" />
+                    <Edit3 size={14} color="var(--accent)" />
                     <input
                       type="text"
                       value={editableName}
@@ -926,7 +926,7 @@ export default function EnvironmentsPage() {
                         fontWeight: 800,
                         height: '36px',
                         maxWidth: '340px',
-                        background: 'rgba(15, 23, 42, 0.6)',
+                        background: 'var(--bg-inset)',
                       }}
                     />
                     {activeEnvironmentId === selectedEnv.id ? (
@@ -941,7 +941,7 @@ export default function EnvironmentsPage() {
                           toast.success('Active environment switched', selectedEnv.name);
                         }}
                         className="btn btn-secondary btn-sm"
-                        style={{ fontSize: '11px', borderColor: '#10b981', color: '#34d399' }}
+                        style={{ fontSize: '11px', borderColor: 'var(--success)', color: 'var(--success)' }}
                       >
                         Set Active
                       </button>
@@ -955,7 +955,7 @@ export default function EnvironmentsPage() {
                         alignItems: 'center',
                         gap: '6px',
                         fontSize: '12px',
-                        color: editableIsProd ? '#fca5a5' : '#94a3b8',
+                        color: editableIsProd ? 'var(--danger)' : 'var(--text-muted)',
                         cursor: 'pointer',
                       }}
                     >
@@ -966,7 +966,7 @@ export default function EnvironmentsPage() {
                           setEditableIsProd(e.target.checked);
                           setIsDirty(true);
                         }}
-                        style={{ accentColor: '#ef4444' }}
+                        style={{ accentColor: 'var(--danger)' }}
                       />
                       <Shield size={13} /> Production Safe Mode
                     </label>
@@ -977,7 +977,7 @@ export default function EnvironmentsPage() {
                         alignItems: 'center',
                         gap: '6px',
                         fontSize: '12px',
-                        color: editableIsDefault ? '#fbbf24' : '#94a3b8',
+                        color: editableIsDefault ? 'var(--warning)' : 'var(--text-muted)',
                         cursor: 'pointer',
                       }}
                     >
@@ -988,7 +988,7 @@ export default function EnvironmentsPage() {
                           setEditableIsDefault(e.target.checked);
                           setIsDirty(true);
                         }}
-                        style={{ accentColor: '#fbbf24' }}
+                        style={{ accentColor: 'var(--warning)' }}
                       />
                       <Star size={13} /> Default Environment
                     </label>
@@ -1047,7 +1047,7 @@ export default function EnvironmentsPage() {
                     type="button"
                     onClick={() => handleDeleteEnvironment(selectedEnv.id, selectedEnv.name)}
                     className="btn btn-secondary btn-sm"
-                    style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                    style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.4)' }}
                     title="Delete environment"
                   >
                     <Trash2 size={13} />
@@ -1060,7 +1060,7 @@ export default function EnvironmentsPage() {
                 <div style={{ position: 'relative', flex: 1, maxWidth: '320px' }}>
                   <Search
                     size={14}
-                    color="#64748b"
+                    color="var(--text-dim)"
                     style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}
                   />
                   <input
@@ -1090,8 +1090,8 @@ export default function EnvironmentsPage() {
                     className="btn btn-secondary btn-sm"
                     style={{
                       background: 'rgba(99, 102, 241, 0.16)',
-                      color: '#a5b4fc',
-                      borderColor: '#6366f1',
+                      color: 'var(--accent)',
+                      borderColor: 'var(--primary)',
                       fontSize: '11px',
                     }}
                   >
@@ -1115,7 +1115,7 @@ export default function EnvironmentsPage() {
                   <tbody>
                     {filteredVariables.length === 0 ? (
                       <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                        <td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-dim)' }}>
                           {editableVariables.length === 0
                             ? 'No variables configured yet. Click "+ Add Variable" or "Import (.env / JSON)".'
                             : 'No variables match your search filter.'}
@@ -1133,7 +1133,7 @@ export default function EnvironmentsPage() {
                                 type="checkbox"
                                 checked={v.enabled}
                                 onChange={(e) => handleUpdateVariable(idx, 'enabled', e.target.checked)}
-                                style={{ accentColor: '#10b981', cursor: 'pointer' }}
+                                style={{ accentColor: 'var(--success)', cursor: 'pointer' }}
                               />
                             </td>
 
@@ -1148,7 +1148,7 @@ export default function EnvironmentsPage() {
                                   height: '32px',
                                   fontSize: '12px',
                                   fontWeight: 700,
-                                  color: '#38bdf8',
+                                  color: 'var(--info)',
                                 }}
                               />
                             </td>
@@ -1160,7 +1160,7 @@ export default function EnvironmentsPage() {
                                 onChange={(e) => handleUpdateVariable(idx, 'value', e.target.value)}
                                 placeholder="Variable value..."
                                 className="form-input font-mono"
-                                style={{ height: '32px', fontSize: '12px', color: '#e2e8f0' }}
+                                style={{ height: '32px', fontSize: '12px', color: 'var(--text-secondary)' }}
                               />
                             </td>
 
@@ -1172,7 +1172,7 @@ export default function EnvironmentsPage() {
                                   background: v.isSecret
                                     ? 'rgba(168, 85, 247, 0.16)'
                                     : 'rgba(100, 116, 139, 0.14)',
-                                  color: v.isSecret ? '#c084fc' : '#cbd5e1',
+                                  color: v.isSecret ? 'var(--purple)' : 'var(--text-secondary)',
                                   border: `1px solid ${
                                     v.isSecret ? 'rgba(168, 85, 247, 0.35)' : 'rgba(100, 116, 139, 0.3)'
                                   }`,
@@ -1198,7 +1198,7 @@ export default function EnvironmentsPage() {
                                     style={{
                                       background: 'transparent',
                                       border: 'none',
-                                      color: '#94a3b8',
+                                      color: 'var(--text-muted)',
                                       cursor: 'pointer',
                                       padding: '3px',
                                     }}
@@ -1216,7 +1216,7 @@ export default function EnvironmentsPage() {
                                   style={{
                                     background: 'transparent',
                                     border: 'none',
-                                    color: '#94a3b8',
+                                    color: 'var(--text-muted)',
                                     cursor: 'pointer',
                                     padding: '3px',
                                   }}
@@ -1230,7 +1230,7 @@ export default function EnvironmentsPage() {
                                   style={{
                                     background: 'transparent',
                                     border: 'none',
-                                    color: '#ef4444',
+                                    color: 'var(--danger)',
                                     cursor: 'pointer',
                                     padding: '3px',
                                   }}
@@ -1255,12 +1255,12 @@ export default function EnvironmentsPage() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   paddingTop: '10px',
-                  borderTop: '1px solid #1e293b',
+                  borderTop: '1px solid var(--border-color)',
                 }}
               >
-                <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
                   {editableVariables.length} variable{editableVariables.length === 1 ? '' : 's'} ({editableVariables.filter((v) => v.isSecret).length} secret)
-                  {isDirty && <span style={{ color: '#fbbf24', marginLeft: '8px', fontWeight: 700 }}>• Unsaved changes</span>}
+                  {isDirty && <span style={{ color: 'var(--warning)', marginLeft: '8px', fontWeight: 700 }}>• Unsaved changes</span>}
                 </span>
 
                 <button
@@ -1275,9 +1275,9 @@ export default function EnvironmentsPage() {
               </div>
             </>
           ) : (
-            <div style={{ padding: '48px 20px', textAlign: 'center', color: '#94a3b8' }}>
-              <Globe size={36} color="#475569" style={{ margin: '0 auto 12px' }} />
-              <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'white', marginBottom: '6px' }}>
+            <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <Globe size={36} color="var(--text-dim)" style={{ margin: '0 auto 12px' }} />
+              <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
                 No Environment Selected
               </h3>
               <p style={{ fontSize: '12.5px', marginBottom: '16px' }}>

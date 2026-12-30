@@ -5,10 +5,10 @@ export interface ParsedCurl {
   rawUrl?: string;
   headers: { key: string; value: string; description?: string; enabled: boolean }[];
   queryParams: { key: string; value: string; description?: string; enabled: boolean }[];
-  bodyType: 'none' | 'json' | 'raw' | 'x-www-form-urlencoded' | 'graphql';
+  bodyType: 'none' | 'json' | 'raw' | 'x-www-form-urlencoded' | 'graphql' | 'form-data';
   body: string;
   auth?: {
-    type: 'none' | 'bearer' | 'basic' | 'apiKey';
+    type: 'none' | 'bearer' | 'basic' | 'apiKey' | 'digest';
     token?: string;
     username?: string;
     password?: string;
@@ -16,6 +16,15 @@ export interface ParsedCurl {
     value?: string;
     in?: 'header' | 'query';
   };
+}
+
+/** A literal % in a URL must not make the whole command unparseable. */
+function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 /**
@@ -153,6 +162,8 @@ export function parseCurlCommand(curlString: string): ParsedCurl {
   let explicitMethod: string | null = null;
   let rawUrl = '';
   const dataParts: string[] = [];
+  const formFields: Array<{ key: string; value?: string; type: 'text' | 'file'; fileName?: string; enabled: boolean }> = [];
+  let digest = false;
   let isUrlEncoded = false;
   let forceGet = false;
 
@@ -247,10 +258,23 @@ export function parseCurlCommand(curlString: string): ParsedCurl {
       continue;
     }
 
-    if (token === '-F' || token === '--form') {
-      if (tokens[i + 1] !== undefined) {
-        dataParts.push(tokens[++i]);
+    if (token === '-F' || token === '--form' || token === '--form-string') {
+      const field = tokens[++i] ?? '';
+      const eq = field.indexOf('=');
+      if (eq > 0) {
+        const value = field.slice(eq + 1);
+        const file = token !== '--form-string' && /^[@<]/.test(value) ? value.slice(1).split(';')[0].replace(/^"|"$/g, '') : null;
+        formFields.push(
+          file !== null
+            ? { key: field.slice(0, eq), type: 'file', fileName: file.split(/[\\/]/).pop() || 'file', enabled: true }
+            : { key: field.slice(0, eq), value, type: 'text', enabled: true }
+        );
       }
+      continue;
+    }
+
+    if (token === '--digest') {
+      digest = true;
       continue;
     }
 
@@ -309,11 +333,11 @@ export function parseCurlCommand(curlString: string): ParsedCurl {
           if (!pair) return;
           const eqIdx = pair.indexOf('=');
           if (eqIdx > -1) {
-            const k = decodeURIComponent(pair.slice(0, eqIdx));
-            const v = decodeURIComponent(pair.slice(eqIdx + 1));
+            const k = safeDecode(pair.slice(0, eqIdx));
+            const v = safeDecode(pair.slice(eqIdx + 1));
             result.queryParams.push({ key: k, value: v, description: '', enabled: true });
           } else {
-            result.queryParams.push({ key: decodeURIComponent(pair), value: '', description: '', enabled: true });
+            result.queryParams.push({ key: safeDecode(pair), value: '', description: '', enabled: true });
           }
         });
       }
@@ -349,7 +373,8 @@ export function parseCurlCommand(curlString: string): ParsedCurl {
         try {
           const parsedJson = JSON.parse(singleBody);
           result.bodyType = 'json';
-          result.body = JSON.stringify(parsedJson, null, 2);
+          // Reformatting would round integers above 2^53, so leave those bodies as written.
+          result.body = /\d{16,}/.test(singleBody) ? singleBody : JSON.stringify(parsedJson, null, 2);
         } catch {
           result.bodyType = ctVal.includes('json') ? 'json' : 'raw';
           result.body = singleBody;
@@ -358,12 +383,20 @@ export function parseCurlCommand(curlString: string): ParsedCurl {
     }
   }
 
+  if (formFields.length > 0) {
+    result.bodyType = 'form-data';
+    result.body = JSON.stringify(formFields);
+    // The boundary in a copied Content-Type header never matches the new body.
+    result.headers = result.headers.filter((h) => h.key.toLowerCase() !== 'content-type');
+  }
+  if (digest && result.auth?.type === 'basic') result.auth = { ...result.auth, type: 'digest' };
+
   // Determine Method
   if (explicitMethod) {
     result.method = explicitMethod;
   } else if (forceGet) {
     result.method = 'GET';
-  } else if (dataParts.length > 0) {
+  } else if (dataParts.length > 0 || formFields.length > 0) {
     result.method = 'POST';
   } else {
     result.method = 'GET';
@@ -384,6 +417,17 @@ export function parseCurlCommand(curlString: string): ParsedCurl {
   }
 
   return result;
+}
+
+/** Accepts the stored JSON field list or the "name=value" display form. */
+function formLines(body: string): string[] {
+  try {
+    const fields = JSON.parse(body);
+    if (Array.isArray(fields)) {
+      return fields.filter((f) => f?.key && f.enabled !== false).map((f) => `${f.key}=${f.type === 'file' ? `@${f.fileName || 'file'}` : f.value ?? ''}`);
+    }
+  } catch {}
+  return body.split('\n').filter(Boolean);
 }
 
 /**
@@ -410,7 +454,7 @@ export function buildCurlFromRequest(req: {
         existingQuery
           .split('&')
           .filter(Boolean)
-          .map((pair) => decodeURIComponent(pair.split('=')[0]))
+          .map((pair) => safeDecode(pair.split('=')[0]))
       );
       const toAppend = activeParams
         .filter((p) => !existingKeys.has(p.key.trim()))
@@ -476,6 +520,9 @@ export function buildCurlFromRequest(req: {
     headerMap.set('content-type', { key: 'Content-Type', value: 'application/x-www-form-urlencoded' });
   }
 
+  // cURL generates its own multipart boundary.
+  if (req.bodyType === 'form-data') headerMap.delete('content-type');
+
   headerMap.forEach(({ key, value }) => {
     const safeVal = value.replace(/'/g, "'\\''");
     lines.push(`  --header '${key}: ${safeVal}'`);
@@ -483,7 +530,12 @@ export function buildCurlFromRequest(req: {
 
   if (hasBody) {
     const rawStr = typeof req.body === 'object' ? JSON.stringify(req.body, null, 2) : String(req.body);
-    if (rawStr.trim()) {
+    if (req.bodyType === 'form-data') {
+      formLines(rawStr).forEach((field) => lines.push(`  --form '${field.replace(/'/g, "'\\''")}'`));
+    } else if (req.bodyType === 'binary') {
+      const name = /"fileName":"([^"]*)"/.exec(rawStr)?.[1] ?? /\[binary: (.*)\]/.exec(rawStr)?.[1] ?? 'file';
+      lines.push(`  --data-binary '@${name.replace(/'/g, "'\\''")}'`);
+    } else if (rawStr.trim()) {
       const safeBody = rawStr.replace(/'/g, "'\\''");
       lines.push(`  --data-raw '${safeBody}'`);
     }

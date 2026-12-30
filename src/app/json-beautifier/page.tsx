@@ -295,15 +295,15 @@ export default function JsonBeautifierPage() {
             style={{
               fontSize: '22px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
             }}
           >
-            <Braces size={24} color="#818cf8" /> JSON Studio, JSONPath &amp; Diff Inspector
+            <Braces size={24} color="var(--accent)" /> JSON Studio, JSONPath &amp; Diff Inspector
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Format, minify, sort keys, evaluate live JSONPath queries, and inspect side-by-side structural &amp; line-level JSON diffs
           </p>
         </div>
@@ -312,10 +312,10 @@ export default function JsonBeautifierPage() {
           style={{
             display: 'flex',
             gap: '4px',
-            background: '#0f172a',
+            background: 'var(--bg-inset)',
             padding: '4px',
             borderRadius: '10px',
-            border: '1px solid #1e293b',
+            border: '1px solid var(--border-color)',
           }}
         >
           <button
@@ -331,8 +331,8 @@ export default function JsonBeautifierPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: activeTab === 'beautifier' ? '#6366f1' : 'transparent',
-              color: activeTab === 'beautifier' ? 'white' : '#94a3b8',
+              background: activeTab === 'beautifier' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'beautifier' ? 'white' : 'var(--text-muted)',
             }}
           >
             <Maximize2 size={13} /> Beautifier &amp; JSONPath
@@ -350,8 +350,8 @@ export default function JsonBeautifierPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: activeTab === 'compare' ? '#6366f1' : 'transparent',
-              color: activeTab === 'compare' ? 'white' : '#94a3b8',
+              background: activeTab === 'compare' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'compare' ? 'white' : 'var(--text-muted)',
             }}
           >
             <GitCompare size={13} /> Side-by-Side Diff
@@ -378,7 +378,7 @@ export default function JsonBeautifierPage() {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginRight: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8' }}>Indent:</span>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>Indent:</span>
                 <select
                   value={indentSize}
                   onChange={(e) => {
@@ -443,7 +443,7 @@ export default function JsonBeautifierPage() {
                 className="btn btn-secondary btn-sm"
                 style={{ fontSize: '11px' }}
               >
-                {copiedSingle ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                {copiedSingle ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                 {copiedSingle ? 'Copied!' : 'Copy'}
               </button>
               <button
@@ -458,7 +458,7 @@ export default function JsonBeautifierPage() {
                 type="button"
                 onClick={() => setSingleJson('')}
                 className="btn btn-secondary btn-sm"
-                style={{ fontSize: '11px', color: '#ef4444' }}
+                style={{ fontSize: '11px', color: 'var(--danger)' }}
               >
                 <Trash2 size={12} /> Clear
               </button>
@@ -483,7 +483,7 @@ export default function JsonBeautifierPage() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
-                    color: '#f87171',
+                    color: 'var(--danger)',
                     fontSize: '12px',
                   }}
                 >
@@ -495,7 +495,7 @@ export default function JsonBeautifierPage() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
-                    color: '#34d399',
+                    color: 'var(--success)',
                     fontSize: '12px',
                   }}
                 >
@@ -504,23 +504,23 @@ export default function JsonBeautifierPage() {
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: '14px', fontSize: '11.5px', color: '#94a3b8' }}>
+            <div style={{ display: 'flex', gap: '14px', fontSize: '11.5px', color: 'var(--text-muted)' }}>
               <span>
-                Total Keys: <strong style={{ color: 'white' }}>{parsedMeta.keys}</strong>
+                Total Keys: <strong style={{ color: 'var(--text-main)' }}>{parsedMeta.keys}</strong>
               </span>
               <span>
-                Max Depth: <strong style={{ color: 'white' }}>{parsedMeta.depth}</strong>
+                Max Depth: <strong style={{ color: 'var(--text-main)' }}>{parsedMeta.depth}</strong>
               </span>
               <span>
                 Payload Size:{' '}
-                <strong style={{ color: 'white' }}>{(parsedMeta.size / 1024).toFixed(2)} KB</strong> (
+                <strong style={{ color: 'var(--text-main)' }}>{(parsedMeta.size / 1024).toFixed(2)} KB</strong> (
                 {parsedMeta.size} B)
               </span>
             </div>
           </div>
 
           {/* Main Editor + Live JSONPath Split */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '16px' }}>
+          <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '16px' }}>
             <div className="glass-card" style={{ padding: '14px' }}>
               <CodeEditor
                 label="JSON Document"
@@ -534,8 +534,8 @@ export default function JsonBeautifierPage() {
 
             <div className="glass-card flex-col" style={{ padding: '16px', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Search size={15} color="#818cf8" />
-                <span style={{ fontSize: '13px', fontWeight: 800, color: 'white' }}>
+                <Search size={15} color="var(--accent)" />
+                <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--text-main)' }}>
                   Live JSONPath Evaluator
                 </span>
               </div>
@@ -545,7 +545,7 @@ export default function JsonBeautifierPage() {
                 onChange={(e) => setJsonPathQuery(e.target.value)}
                 placeholder="e.g. $.details.items[*].sku or $.orderId"
                 className="form-input font-mono"
-                style={{ fontSize: '12px', color: '#38bdf8' }}
+                style={{ fontSize: '12px', color: 'var(--info)' }}
               />
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {['$.orderId', '$.details.items[*].sku', '$.details.subtotal', '$.metadata.region'].map(
@@ -558,9 +558,9 @@ export default function JsonBeautifierPage() {
                         fontSize: '10.5px',
                         padding: '2px 8px',
                         borderRadius: '6px',
-                        border: '1px solid #334155',
-                        background: '#0b1120',
-                        color: '#a5b4fc',
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--code-bg)',
+                        color: 'var(--accent)',
                         cursor: 'pointer',
                         fontFamily: 'monospace',
                       }}
@@ -606,7 +606,7 @@ export default function JsonBeautifierPage() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#e2e8f0' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
                 Comparison Rules:
               </span>
               {(['EXACT', 'STRUCTURAL', 'SCHEMA'] as const).map((m) => (
@@ -620,10 +620,10 @@ export default function JsonBeautifierPage() {
                     fontSize: '11px',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    border: comparisonMode === m ? '1px solid #6366f1' : '1px solid #334155',
+                    border: comparisonMode === m ? '1px solid var(--primary)' : '1px solid var(--border-color)',
                     background:
                       comparisonMode === m ? 'rgba(99, 102, 241, 0.2)' : 'transparent',
-                    color: comparisonMode === m ? '#a5b4fc' : '#94a3b8',
+                    color: comparisonMode === m ? 'var(--accent)' : 'var(--text-muted)',
                   }}
                 >
                   {m === 'EXACT'
@@ -660,7 +660,7 @@ export default function JsonBeautifierPage() {
               style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: '#94a3b8',
+                color: 'var(--text-muted)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px',
@@ -673,11 +673,11 @@ export default function JsonBeautifierPage() {
                 key={field}
                 style={{
                   fontSize: '11px',
-                  background: '#1e293b',
-                  color: '#cbd5e1',
+                  background: 'var(--border-color)',
+                  color: 'var(--text-secondary)',
                   padding: '2px 8px',
                   borderRadius: '12px',
-                  border: '1px solid #334155',
+                  border: '1px solid var(--border-color)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '5px',
@@ -690,7 +690,7 @@ export default function JsonBeautifierPage() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#94a3b8',
+                    color: 'var(--text-muted)',
                     cursor: 'pointer',
                     padding: 0,
                   }}
@@ -721,7 +721,7 @@ export default function JsonBeautifierPage() {
           </div>
 
           {/* Input Editors */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="glass-card" style={{ padding: '14px' }}>
               <CodeEditor
                 label="Baseline JSON"
@@ -757,14 +757,14 @@ export default function JsonBeautifierPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                borderBottom: '1px solid #1e293b',
+                borderBottom: '1px solid var(--border-color)',
                 paddingBottom: '12px',
                 marginBottom: '12px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <GitCompare size={17} color="#818cf8" />
-                <h3 style={{ fontSize: '14.5px', fontWeight: 800, color: 'white' }}>
+                <GitCompare size={17} color="var(--accent)" />
+                <h3 style={{ fontSize: '14.5px', fontWeight: 800, color: 'var(--text-main)' }}>
                   Rule-Based Field Differences ({compareAnalysis.diffs.length})
                 </h3>
               </div>
@@ -784,7 +784,7 @@ export default function JsonBeautifierPage() {
             </div>
 
             {compareAnalysis.error && (
-              <div style={{ color: '#f87171', fontSize: '12px' }}>{compareAnalysis.error}</div>
+              <div style={{ color: 'var(--danger)', fontSize: '12px' }}>{compareAnalysis.error}</div>
             )}
 
             {!compareAnalysis.error && compareAnalysis.diffs.length === 0 && (
@@ -792,7 +792,7 @@ export default function JsonBeautifierPage() {
                 style={{
                   padding: '18px',
                   textAlign: 'center',
-                  color: '#34d399',
+                  color: 'var(--success)',
                   fontSize: '13px',
                   display: 'flex',
                   alignItems: 'center',
@@ -813,8 +813,8 @@ export default function JsonBeautifierPage() {
                     style={{
                       padding: '10px 14px',
                       borderRadius: '8px',
-                      background: '#090d16',
-                      border: '1px solid #1e293b',
+                      background: 'var(--code-bg)',
+                      border: '1px solid var(--border-color)',
                       display: 'grid',
                       gridTemplateColumns: '1.2fr 1fr 1fr 110px',
                       alignItems: 'center',
@@ -823,28 +823,28 @@ export default function JsonBeautifierPage() {
                     }}
                   >
                     <div>
-                      <div className="font-mono" style={{ color: '#38bdf8', fontWeight: 700 }}>
+                      <div className="font-mono" style={{ color: 'var(--info)', fontWeight: 700 }}>
                         {d.path || '$'}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
                         {d.message}
                       </div>
                     </div>
 
                     <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      <span style={{ fontSize: '10px', color: '#64748b', display: 'block' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-dim)', display: 'block' }}>
                         Baseline:
                       </span>
-                      <span className="font-mono" style={{ color: '#fca5a5', fontSize: '11px' }}>
+                      <span className="font-mono" style={{ color: 'var(--danger)', fontSize: '11px' }}>
                         {d.baselineValue === undefined ? '—' : JSON.stringify(d.baselineValue)}
                       </span>
                     </div>
 
                     <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      <span style={{ fontSize: '10px', color: '#64748b', display: 'block' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-dim)', display: 'block' }}>
                         Target:
                       </span>
-                      <span className="font-mono" style={{ color: '#6ee7b7', fontSize: '11px' }}>
+                      <span className="font-mono" style={{ color: 'var(--success)', fontSize: '11px' }}>
                         {d.targetValue === undefined ? '—' : JSON.stringify(d.targetValue)}
                       </span>
                     </div>
@@ -860,7 +860,7 @@ export default function JsonBeautifierPage() {
                             d.severity === 'CRITICAL'
                               ? 'rgba(239, 68, 68, 0.2)'
                               : 'rgba(245, 158, 11, 0.2)',
-                          color: d.severity === 'CRITICAL' ? '#f87171' : '#fbbf24',
+                          color: d.severity === 'CRITICAL' ? 'var(--danger)' : 'var(--warning)',
                         }}
                       >
                         {d.type}

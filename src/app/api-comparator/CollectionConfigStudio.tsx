@@ -9,17 +9,11 @@ import {
   Trash2,
   RotateCcw,
   Search,
-  Check,
   X,
   ChevronDown,
   ChevronRight,
-  ExternalLink,
-  Layers,
   Columns,
   Eye,
-  Key,
-  Globe,
-  Tag,
   AlertCircle
 } from 'lucide-react';
 
@@ -228,7 +222,7 @@ function CollectionStudioPanel({
   );
 
   const isBaseline = role === 'BASELINE';
-  const themeColor = isBaseline ? '#38bdf8' : '#34d399';
+  const themeColor = isBaseline ? 'var(--info)' : 'var(--success)';
   const themeBgLight = isBaseline ? 'rgba(56, 189, 248, 0.12)' : 'rgba(52, 211, 153, 0.12)';
   const themeBorder = isBaseline ? 'rgba(56, 189, 248, 0.35)' : 'rgba(52, 211, 153, 0.35)';
 
@@ -259,7 +253,7 @@ function CollectionStudioPanel({
   return (
     <div
       style={{
-        background: 'rgba(15, 23, 42, 0.85)',
+        background: 'var(--bg-inset)',
         border: `1px solid ${themeBorder}`,
         borderRadius: '14px',
         overflow: 'hidden',
@@ -272,8 +266,8 @@ function CollectionStudioPanel({
         style={{
           padding: '12px 16px',
           background: isBaseline
-            ? 'linear-gradient(90deg, rgba(30, 58, 138, 0.4) 0%, rgba(15, 23, 42, 0.8) 100%)'
-            : 'linear-gradient(90deg, rgba(6, 78, 59, 0.4) 0%, rgba(15, 23, 42, 0.8) 100%)',
+            ? 'linear-gradient(90deg, rgba(30, 58, 138, 0.4) 0%, var(--bg-inset) 100%)'
+            : 'linear-gradient(90deg, rgba(6, 78, 59, 0.4) 0%, var(--bg-inset) 100%)',
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
           display: 'flex',
           alignItems: 'center',
@@ -319,7 +313,7 @@ function CollectionStudioPanel({
                   style={{
                     fontSize: '10px',
                     fontWeight: 700,
-                    color: '#fbbf24',
+                    color: 'var(--warning)',
                     background: 'rgba(245, 158, 11, 0.15)',
                     padding: '1px 6px',
                     borderRadius: '4px',
@@ -333,9 +327,9 @@ function CollectionStudioPanel({
                 </span>
               )}
             </div>
-            <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc', margin: '2px 0 0 0' }}>
+            <h3 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-main)', margin: '2px 0 0 0' }}>
               {collection?.name || 'Selected Collection'}
-              <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 500, marginLeft: '8px' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 500, marginLeft: '8px' }}>
                 ({collection?.requests?.length || 0} reqs)
               </span>
             </h3>
@@ -349,7 +343,7 @@ function CollectionStudioPanel({
               type="button"
               onClick={onResetDefaults}
               className="btn btn-secondary btn-sm"
-              style={{ fontSize: '10px', padding: '3px 8px', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '4px' }}
+              style={{ fontSize: '10px', padding: '3px 8px', color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: '4px' }}
               title="Reset this collection to original defaults"
             >
               <RotateCcw size={11} /> Reset Defaults
@@ -387,8 +381,8 @@ function CollectionStudioPanel({
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '8px 14px',
-          background: 'rgba(11, 15, 25, 0.7)',
-          borderBottom: '1px solid #1e293b',
+          background: 'var(--bg-inset)',
+          borderBottom: '1px solid var(--border-color)',
           flexWrap: 'wrap',
           gap: '8px',
         }}
@@ -406,7 +400,7 @@ function CollectionStudioPanel({
               cursor: 'pointer',
               border: subTab === 'HEADERS' ? `1px solid ${themeBorder}` : '1px solid transparent',
               background: subTab === 'HEADERS' ? themeBgLight : 'transparent',
-              color: subTab === 'HEADERS' ? themeColor : '#94a3b8',
+              color: subTab === 'HEADERS' ? themeColor : 'var(--text-muted)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -419,8 +413,8 @@ function CollectionStudioPanel({
                 fontSize: '10px',
                 padding: '1px 5px',
                 borderRadius: '10px',
-                background: subTab === 'HEADERS' ? themeColor : '#1e293b',
-                color: subTab === 'HEADERS' ? '#0f172a' : '#cbd5e1',
+                background: subTab === 'HEADERS' ? themeColor : 'var(--border-color)',
+                color: subTab === 'HEADERS' ? 'var(--bg-inset)' : 'var(--text-secondary)',
                 fontWeight: 800,
               }}
             >
@@ -439,7 +433,7 @@ function CollectionStudioPanel({
               cursor: 'pointer',
               border: subTab === 'PARAMS' ? `1px solid ${themeBorder}` : '1px solid transparent',
               background: subTab === 'PARAMS' ? themeBgLight : 'transparent',
-              color: subTab === 'PARAMS' ? themeColor : '#94a3b8',
+              color: subTab === 'PARAMS' ? themeColor : 'var(--text-muted)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -452,8 +446,8 @@ function CollectionStudioPanel({
                 fontSize: '10px',
                 padding: '1px 5px',
                 borderRadius: '10px',
-                background: subTab === 'PARAMS' ? themeColor : '#1e293b',
-                color: subTab === 'PARAMS' ? '#0f172a' : '#cbd5e1',
+                background: subTab === 'PARAMS' ? themeColor : 'var(--border-color)',
+                color: subTab === 'PARAMS' ? 'var(--bg-inset)' : 'var(--text-secondary)',
                 fontWeight: 800,
               }}
             >
@@ -472,7 +466,7 @@ function CollectionStudioPanel({
               cursor: 'pointer',
               border: subTab === 'ENDPOINTS' ? `1px solid ${themeBorder}` : '1px solid transparent',
               background: subTab === 'ENDPOINTS' ? themeBgLight : 'transparent',
-              color: subTab === 'ENDPOINTS' ? themeColor : '#94a3b8',
+              color: subTab === 'ENDPOINTS' ? themeColor : 'var(--text-muted)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -489,7 +483,7 @@ function CollectionStudioPanel({
           <div style={{ position: 'relative', width: '180px' }}>
             <Search
               size={12}
-              color="#64748b"
+              color="var(--text-dim)"
               style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)' }}
             />
             <input
@@ -502,10 +496,10 @@ function CollectionStudioPanel({
                 height: '26px',
                 padding: '2px 8px 2px 26px',
                 fontSize: '11px',
-                background: '#0b0f19',
-                border: '1px solid #1e293b',
+                background: 'var(--code-bg)',
+                border: '1px solid var(--border-color)',
                 borderRadius: '6px',
-                color: '#e2e8f0',
+                color: 'var(--text-secondary)',
                 outline: 'none',
               }}
             />
@@ -520,7 +514,7 @@ function CollectionStudioPanel({
                   transform: 'translateY(-50%)',
                   background: 'transparent',
                   border: 'none',
-                  color: '#64748b',
+                  color: 'var(--text-dim)',
                   cursor: 'pointer',
                   padding: 0,
                 }}
@@ -537,15 +531,15 @@ function CollectionStudioPanel({
         <div
           style={{
             padding: '6px 14px',
-            background: 'rgba(15, 23, 42, 0.4)',
-            borderBottom: '1px solid #1e293b',
+            background: 'var(--bg-inset)',
+            borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ fontSize: '10px', color: '#64748b' }}>Quick Add:</span>
+          <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>Quick Add:</span>
           {quickPresets.map((qp, qIdx) => (
             <button
               key={qIdx}
@@ -566,8 +560,8 @@ function CollectionStudioPanel({
               }}
               style={{
                 fontSize: '10px',
-                background: '#1e293b',
-                border: '1px solid #334155',
+                background: 'var(--border-color)',
+                border: '1px solid var(--border-color)',
                 color: themeColor,
                 padding: '2px 8px',
                 borderRadius: '4px',
@@ -586,7 +580,7 @@ function CollectionStudioPanel({
         {subTab === 'HEADERS' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             {filteredHeaders.length === 0 ? (
-              <div style={{ padding: '24px', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '12px' }}>
                 {search ? 'No matching headers found.' : 'No headers found in this collection. Click "+ Add Header" to define one.'}
               </div>
             ) : (
@@ -600,8 +594,8 @@ function CollectionStudioPanel({
                     gap: '8px',
                     padding: '6px 10px',
                     borderRadius: '8px',
-                    background: h.enabled ? '#0b0f19' : 'rgba(11, 15, 25, 0.4)',
-                    border: '1px solid #1e293b',
+                    background: h.enabled ? 'var(--code-bg)' : 'var(--bg-inset)',
+                    border: '1px solid var(--border-color)',
                     opacity: h.enabled ? 1 : 0.55,
                     transition: 'all 0.15s ease',
                   }}
@@ -629,7 +623,7 @@ function CollectionStudioPanel({
                         width: '100%',
                         background: 'transparent',
                         border: 'none',
-                        color: h.enabled ? '#f8fafc' : '#94a3b8',
+                        color: h.enabled ? 'var(--text-main)' : 'var(--text-muted)',
                         fontSize: '11px',
                         fontWeight: 600,
                         outline: 'none',
@@ -664,9 +658,9 @@ function CollectionStudioPanel({
                         fontWeight: 700,
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        background: 'rgba(30, 41, 59, 0.8)',
-                        color: '#94a3b8',
-                        border: '1px solid #334155',
+                        background: 'var(--bg-inset)',
+                        color: 'var(--text-muted)',
+                        border: '1px solid var(--border-color)',
                         display: 'block',
                         textAlign: 'center',
                         whiteSpace: 'nowrap',
@@ -685,7 +679,7 @@ function CollectionStudioPanel({
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#64748b',
+                        color: 'var(--text-dim)',
                         cursor: 'pointer',
                         padding: '2px',
                         display: 'flex',
@@ -694,7 +688,7 @@ function CollectionStudioPanel({
                       }}
                       title="Remove Header"
                     >
-                      <Trash2 size={13} onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')} onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')} />
+                      <Trash2 size={13} onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--danger)')} onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-dim)')} />
                     </button>
                   </div>
                 </div>
@@ -707,7 +701,7 @@ function CollectionStudioPanel({
         {subTab === 'PARAMS' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             {filteredParams.length === 0 ? (
-              <div style={{ padding: '24px', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '12px' }}>
                 {search ? 'No matching parameters found.' : 'No parameters found in this collection. Click "+ Add Parameter" to add one.'}
               </div>
             ) : (
@@ -721,8 +715,8 @@ function CollectionStudioPanel({
                     gap: '8px',
                     padding: '6px 10px',
                     borderRadius: '8px',
-                    background: p.enabled ? '#0b0f19' : 'rgba(11, 15, 25, 0.4)',
-                    border: '1px solid #1e293b',
+                    background: p.enabled ? 'var(--code-bg)' : 'var(--bg-inset)',
+                    border: '1px solid var(--border-color)',
                     opacity: p.enabled ? 1 : 0.55,
                     transition: 'all 0.15s ease',
                   }}
@@ -750,7 +744,7 @@ function CollectionStudioPanel({
                         width: '100%',
                         background: 'transparent',
                         border: 'none',
-                        color: p.enabled ? '#f8fafc' : '#94a3b8',
+                        color: p.enabled ? 'var(--text-main)' : 'var(--text-muted)',
                         fontSize: '11px',
                         fontWeight: 600,
                         outline: 'none',
@@ -785,9 +779,9 @@ function CollectionStudioPanel({
                         fontWeight: 700,
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        background: 'rgba(30, 41, 59, 0.8)',
-                        color: '#94a3b8',
-                        border: '1px solid #334155',
+                        background: 'var(--bg-inset)',
+                        color: 'var(--text-muted)',
+                        border: '1px solid var(--border-color)',
                         display: 'block',
                         textAlign: 'center',
                         whiteSpace: 'nowrap',
@@ -806,7 +800,7 @@ function CollectionStudioPanel({
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#64748b',
+                        color: 'var(--text-dim)',
                         cursor: 'pointer',
                         padding: '2px',
                         display: 'flex',
@@ -815,7 +809,7 @@ function CollectionStudioPanel({
                       }}
                       title="Remove Parameter"
                     >
-                      <Trash2 size={13} onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')} onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')} />
+                      <Trash2 size={13} onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--danger)')} onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-dim)')} />
                     </button>
                   </div>
                 </div>
@@ -829,7 +823,7 @@ function CollectionStudioPanel({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {/* Endpoint Selector Dropdown */}
             <div>
-              <label style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              <label style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
                 Select Endpoint from {collection?.name}:
               </label>
               <select
@@ -849,8 +843,8 @@ function CollectionStudioPanel({
             {selectedEndpoint ? (
               <div
                 style={{
-                  background: '#0b0f19',
-                  border: '1px solid #1e293b',
+                  background: 'var(--code-bg)',
+                  border: '1px solid var(--border-color)',
                   borderRadius: '8px',
                   padding: '10px',
                   display: 'flex',
@@ -863,7 +857,7 @@ function CollectionStudioPanel({
                     <span className={`badge badge-${selectedEndpoint.method.toLowerCase()}`} style={{ fontSize: '10px' }}>
                       {selectedEndpoint.method}
                     </span>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'white' }}>{selectedEndpoint.name}</span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-main)' }}>{selectedEndpoint.name}</span>
                   </div>
                   {onEditEndpoint && collection?.id && !collection.isTemporary && (
                     <button
@@ -883,7 +877,7 @@ function CollectionStudioPanel({
                     fontSize: '10px',
                     color: themeColor,
                     wordBreak: 'break-all',
-                    background: '#030712',
+                    background: 'var(--code-bg)',
                     padding: '6px 8px',
                     borderRadius: '6px',
                     border: '1px solid rgba(255,255,255,0.05)',
@@ -894,7 +888,7 @@ function CollectionStudioPanel({
 
                 {/* Headers present in this request */}
                 <div style={{ marginTop: '4px' }}>
-                  <span style={{ fontSize: '10px', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
                     Request Specific Headers ({selectedEndpoint.headers?.length || 0}):
                   </span>
                   {Array.isArray(selectedEndpoint.headers) && selectedEndpoint.headers.length > 0 ? (
@@ -908,11 +902,11 @@ function CollectionStudioPanel({
                             display: 'flex',
                             justifyContent: 'space-between',
                             padding: '3px 6px',
-                            background: '#111827',
+                            background: 'var(--bg-inset)',
                             borderRadius: '4px',
                           }}
                         >
-                          <span style={{ color: '#cbd5e1' }}>{h.key}:</span>
+                          <span style={{ color: 'var(--text-secondary)' }}>{h.key}:</span>
                           <span style={{ color: themeColor, maxWidth: '60%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {h.value}
                           </span>
@@ -920,14 +914,14 @@ function CollectionStudioPanel({
                       ))}
                     </div>
                   ) : (
-                    <span style={{ fontSize: '10px', color: '#64748b', fontStyle: 'italic' }}>
+                    <span style={{ fontSize: '10px', color: 'var(--text-dim)', fontStyle: 'italic' }}>
                       No headers directly defined on this request. Universal/collection headers will apply.
                     </span>
                   )}
                 </div>
               </div>
             ) : (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+              <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '12px' }}>
                 No endpoints in this collection.
               </div>
             )}
@@ -939,13 +933,13 @@ function CollectionStudioPanel({
       <div
         style={{
           padding: '6px 14px',
-          background: 'rgba(11, 15, 25, 0.95)',
-          borderTop: '1px solid #1e293b',
+          background: 'var(--bg-inset)',
+          borderTop: '1px solid var(--border-color)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: '10px',
-          color: '#64748b',
+          color: 'var(--text-dim)',
         }}
       >
         <span>
@@ -1035,8 +1029,8 @@ export function CollectionConfigStudio({
   return (
     <div
       style={{
-        background: 'rgba(15, 23, 42, 0.75)',
-        border: '1px solid #334155',
+        background: 'var(--bg-inset)',
+        border: '1px solid var(--border-color)',
         borderRadius: '12px',
         overflow: 'hidden',
         display: 'flex',
@@ -1047,8 +1041,8 @@ export function CollectionConfigStudio({
       <div
         style={{
           padding: '14px 20px',
-          background: 'rgba(11, 15, 25, 0.9)',
-          borderBottom: '1px solid #1e293b',
+          background: 'var(--bg-inset)',
+          borderBottom: '1px solid var(--border-color)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1063,7 +1057,7 @@ export function CollectionConfigStudio({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#818cf8',
+              color: 'var(--accent)',
               cursor: 'pointer',
               padding: 0,
               display: 'flex',
@@ -1075,8 +1069,8 @@ export function CollectionConfigStudio({
           </button>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sliders size={16} color="#818cf8" />
-              <h2 style={{ fontSize: '14px', fontWeight: 800, color: 'white', margin: 0 }}>
+              <Sliders size={16} color="var(--accent)" />
+              <h2 style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
                 Collection Headers &amp; Parameters Studio (Both Collections)
               </h2>
               <span
@@ -1086,14 +1080,14 @@ export function CollectionConfigStudio({
                   padding: '2px 8px',
                   borderRadius: '10px',
                   background: 'rgba(99, 102, 241, 0.2)',
-                  color: '#818cf8',
+                  color: 'var(--accent)',
                   border: '1px solid rgba(99, 102, 241, 0.3)',
                 }}
               >
                 Auto-Discovered &amp; Fully Customizable
               </span>
             </div>
-            <p style={{ fontSize: '11px', color: '#94a3b8', margin: '3px 0 0 0' }}>
+            <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '3px 0 0 0' }}>
               Inspect and customize existing headers and query/path parameters for both Baseline &amp; Target collections before running comparison
             </p>
           </div>
@@ -1104,7 +1098,7 @@ export function CollectionConfigStudio({
           {/* Multi-Target switcher if multiple targets selected */}
           {targetIds.length > 1 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ fontSize: '11px', color: '#64748b' }}>Target:</span>
+              <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Target:</span>
               <div style={{ display: 'flex', gap: '4px' }}>
                 {targetIds.map((tid) => {
                   const tColl = collections.find((c) => c.id === tid);
@@ -1120,9 +1114,9 @@ export function CollectionConfigStudio({
                         fontSize: '10px',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        border: isActive ? '1px solid #34d399' : '1px solid #334155',
-                        background: isActive ? 'rgba(52, 211, 153, 0.2)' : '#0f172a',
-                        color: isActive ? '#34d399' : '#94a3b8',
+                        border: isActive ? '1px solid var(--success)' : '1px solid var(--border-color)',
+                        background: isActive ? 'rgba(52, 211, 153, 0.2)' : 'var(--bg-inset)',
+                        color: isActive ? 'var(--success)' : 'var(--text-muted)',
                       }}
                     >
                       {tColl?.name || 'Target'}
@@ -1137,10 +1131,10 @@ export function CollectionConfigStudio({
           <div
             style={{
               display: 'flex',
-              background: '#0b0f19',
+              background: 'var(--code-bg)',
               padding: '2px',
               borderRadius: '8px',
-              border: '1px solid #1e293b',
+              border: '1px solid var(--border-color)',
             }}
           >
             <button
@@ -1153,8 +1147,8 @@ export function CollectionConfigStudio({
                 fontWeight: 600,
                 cursor: 'pointer',
                 border: 'none',
-                background: viewMode === 'SPLIT' ? '#1e293b' : 'transparent',
-                color: viewMode === 'SPLIT' ? 'white' : '#94a3b8',
+                background: viewMode === 'SPLIT' ? 'var(--border-color)' : 'transparent',
+                color: viewMode === 'SPLIT' ? 'var(--text-main)' : 'var(--text-muted)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '5px',
@@ -1173,7 +1167,7 @@ export function CollectionConfigStudio({
                 cursor: 'pointer',
                 border: 'none',
                 background: viewMode === 'BASELINE' ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
-                color: viewMode === 'BASELINE' ? '#38bdf8' : '#94a3b8',
+                color: viewMode === 'BASELINE' ? 'var(--info)' : 'var(--text-muted)',
               }}
             >
               Baseline Only
@@ -1189,7 +1183,7 @@ export function CollectionConfigStudio({
                 cursor: 'pointer',
                 border: 'none',
                 background: viewMode === 'TARGET' ? 'rgba(52, 211, 153, 0.2)' : 'transparent',
-                color: viewMode === 'TARGET' ? '#34d399' : '#94a3b8',
+                color: viewMode === 'TARGET' ? 'var(--success)' : 'var(--text-muted)',
               }}
             >
               Target Only

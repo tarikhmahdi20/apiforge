@@ -175,9 +175,9 @@ export default function MockServerPage() {
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Server size={22} color="#c084fc" /> Dynamic Mock Server Engine
+            <Server size={22} color="var(--purple)" /> Dynamic Mock Server Engine
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Simulate REST routes with dynamic path params (<code>/users/:id</code>), template interpolation (<code>{'{{params.id}}'}</code>, <code>{'{{$uuid}}'}</code>), custom headers, and latency
           </p>
         </div>
@@ -189,7 +189,7 @@ export default function MockServerPage() {
 
       {/* Mock Endpoints Grid */}
       {mocks.length === 0 ? (
-        <div className="glass-card" style={{ padding: '44px', textAlign: 'center', color: '#94a3b8' }}>
+        <div className="glass-card" style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
           <p style={{ fontSize: '15px', fontWeight: 700 }}>No Mock Endpoints Configured</p>
           <p style={{ fontSize: '12.5px', marginTop: '4px', marginBottom: '14px' }}>
             Create instant mock endpoints served live at <code>/api/mock/...</code> for local development and parity testing.
@@ -227,7 +227,7 @@ export default function MockServerPage() {
                         style={{ padding: '4px 7px' }}
                         title={mock.enabled ? 'Disable Mock' : 'Enable Mock'}
                       >
-                        <Power size={12} color={mock.enabled ? '#34d399' : '#64748b'} />
+                        <Power size={12} color={mock.enabled ? 'var(--success)' : 'var(--text-dim)'} />
                       </button>
                       <button
                         type="button"
@@ -257,11 +257,11 @@ export default function MockServerPage() {
                     className="font-mono"
                     style={{
                       fontSize: '11.5px',
-                      color: '#38bdf8',
-                      background: '#090d16',
+                      color: 'var(--info)',
+                      background: 'var(--code-bg)',
                       padding: '6px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #1e293b',
+                      border: '1px solid var(--border-color)',
                       textDecoration: 'none',
                       display: 'flex',
                       alignItems: 'center',
@@ -276,14 +276,14 @@ export default function MockServerPage() {
                 <div
                   style={{
                     paddingTop: '10px',
-                    borderTop: '1px solid #1e293b',
+                    borderTop: '1px solid var(--border-color)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     fontSize: '11.5px',
                   }}
                 >
-                  <span className="font-mono" style={{ color: '#fbbf24', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <span className="font-mono" style={{ color: 'var(--warning)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                     <Clock size={12} /> {mock.delayMs}ms
                   </span>
                   <button
@@ -292,7 +292,7 @@ export default function MockServerPage() {
                     className="btn btn-secondary btn-sm"
                     style={{ padding: '3px 8px', fontSize: '11px' }}
                   >
-                    {copiedId === mock.id ? <Check size={11} color="#10b981" /> : <Copy size={11} />}
+                    {copiedId === mock.id ? <Check size={11} color="var(--success)" /> : <Copy size={11} />}
                     {copiedId === mock.id ? 'Copied cURL' : 'Copy cURL'}
                   </button>
                 </div>
@@ -306,7 +306,7 @@ export default function MockServerPage() {
       {recentHits.length > 0 && (
         <div className="glass-card">
           <h3 style={{ fontSize: '14px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <Activity size={16} color="#34d399" /> Recent Incoming Mock Hits ({recentHits.length})
+            <Activity size={16} color="var(--success)" /> Recent Incoming Mock Hits ({recentHits.length})
           </h3>
           <div className="table-wrapper">
             <table className="custom-table">
@@ -320,13 +320,13 @@ export default function MockServerPage() {
               <tbody>
                 {recentHits.slice(0, 10).map((hit) => (
                   <tr key={hit.id}>
-                    <td style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    <td style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                       {new Date(hit.createdAt).toLocaleTimeString()}
                     </td>
-                    <td className="font-mono" style={{ fontWeight: 700, color: '#38bdf8' }}>
+                    <td className="font-mono" style={{ fontWeight: 700, color: 'var(--info)' }}>
                       {hit.target}
                     </td>
-                    <td className="font-mono" style={{ fontSize: '11px', color: '#cbd5e1' }}>
+                    <td className="font-mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                       {hit.details ? JSON.stringify(hit.details) : '-'}
                     </td>
                   </tr>
@@ -355,7 +355,7 @@ export default function MockServerPage() {
 
             <div className="space-y-4">
               <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   Endpoint Name
                 </label>
                 <input
@@ -366,9 +366,9 @@ export default function MockServerPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2.2fr 0.9fr 1fr', gap: '10px' }}>
+              <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 2.2fr 0.9fr 1fr', gap: '10px' }}>
                 <div>
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8' }}>Method</label>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>Method</label>
                   <select
                     className="form-select"
                     style={{ width: '100%', marginTop: '4px' }}
@@ -383,7 +383,7 @@ export default function MockServerPage() {
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>
                     Route Path (supports :param)
                   </label>
                   <input
@@ -395,7 +395,7 @@ export default function MockServerPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8' }}>HTTP Status</label>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>HTTP Status</label>
                   <input
                     type="number"
                     className="form-input font-mono"
@@ -405,7 +405,7 @@ export default function MockServerPage() {
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8' }}>Delay (ms)</label>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>Delay (ms)</label>
                   <input
                     type="number"
                     min={0}
@@ -420,7 +420,7 @@ export default function MockServerPage() {
               {/* Custom Response Headers */}
               <div>
                 <div className="flex items-center justify-between" style={{ marginBottom: '6px' }}>
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                     Response Headers
                   </label>
                   <button

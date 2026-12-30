@@ -92,10 +92,10 @@ export default function CodeEditor({
   return (
     <div
       style={{
-        border: '1px solid #334155',
+        border: '1px solid var(--border-color)',
         borderRadius: '10px',
         overflow: 'hidden',
-        background: '#090d16',
+        background: 'var(--code-bg)',
       }}
     >
       {/* Toolbar */}
@@ -105,8 +105,8 @@ export default function CodeEditor({
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '6px 12px',
-          background: '#0f172a',
-          borderBottom: '1px solid #1e293b',
+          background: 'var(--bg-inset)',
+          borderBottom: '1px solid var(--border-color)',
           gap: '8px',
           flexWrap: 'wrap',
         }}
@@ -117,7 +117,7 @@ export default function CodeEditor({
               fontSize: '10.5px',
               fontWeight: 700,
               textTransform: 'uppercase',
-              color: '#94a3b8',
+              color: 'var(--text-muted)',
               letterSpacing: '0.5px',
             }}
           >
@@ -131,7 +131,7 @@ export default function CodeEditor({
                 padding: '1px 6px',
                 borderRadius: '4px',
                 background: jsonError ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                color: jsonError ? '#f87171' : '#34d399',
+                color: jsonError ? 'var(--danger)' : 'var(--success)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
@@ -178,7 +178,7 @@ export default function CodeEditor({
             className="btn btn-secondary btn-sm"
             style={{ padding: '3px 8px', fontSize: '10.5px' }}
           >
-            {copied ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+            {copied ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
             {copied ? 'Copied' : 'Copy'}
           </button>
         </div>
@@ -199,9 +199,9 @@ export default function CodeEditor({
           className="font-mono"
           style={{
             padding: '10px 8px 10px 10px',
-            background: '#0b1120',
-            borderRight: '1px solid #1e293b',
-            color: '#475569',
+            background: 'var(--code-bg)',
+            borderRight: '1px solid var(--border-color)',
+            color: 'var(--text-dim)',
             fontSize: '11.5px',
             lineHeight: '1.6',
             textAlign: 'right',
@@ -227,7 +227,7 @@ export default function CodeEditor({
             minHeight,
             padding: '10px 12px',
             background: 'transparent',
-            color: '#e2e8f0',
+            color: 'var(--text-secondary)',
             border: 'none',
             outline: 'none',
             resize: 'vertical',
@@ -243,15 +243,15 @@ export default function CodeEditor({
         <div
           style={{
             padding: '6px 12px',
-            background: '#0b1120',
-            borderTop: '1px solid #1e293b',
+            background: 'var(--code-bg)',
+            borderTop: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 600 }}>Variables:</span>
+          <span style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 600 }}>Variables:</span>
           {varRefs.map((v) => (
             <span
               key={v.key}
@@ -262,7 +262,7 @@ export default function CodeEditor({
                 borderRadius: '4px',
                 fontFamily: 'monospace',
                 background: v.resolved ? 'rgba(99, 102, 241, 0.16)' : 'rgba(245, 158, 11, 0.16)',
-                color: v.resolved ? '#a5b4fc' : '#fbbf24',
+                color: v.resolved ? 'var(--accent)' : 'var(--warning)',
                 border: `1px solid ${
                   v.resolved ? 'rgba(99, 102, 241, 0.35)' : 'rgba(245, 158, 11, 0.35)'
                 }`,

@@ -167,15 +167,15 @@ export default function SettingsPage() {
             style={{
               fontSize: '22px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
             }}
           >
-            <Settings size={22} color="#818cf8" /> Platform Settings, Workspaces &amp; System Health
+            <Settings size={22} color="var(--accent)" /> Platform Settings, Workspaces &amp; System Health
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Configure production safeguards, dispatcher defaults, UI theme, workspaces, and live PostgreSQL diagnostics
           </p>
         </div>
@@ -185,10 +185,10 @@ export default function SettingsPage() {
           style={{
             display: 'flex',
             gap: '4px',
-            background: '#0f172a',
+            background: 'var(--bg-inset)',
             padding: '4px',
             borderRadius: '10px',
-            border: '1px solid #1e293b',
+            border: '1px solid var(--border-color)',
           }}
         >
           <button
@@ -204,8 +204,8 @@ export default function SettingsPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: settings.theme === 'dark' ? '#6366f1' : 'transparent',
-              color: settings.theme === 'dark' ? 'white' : '#94a3b8',
+              background: settings.theme === 'dark' ? 'var(--primary)' : 'transparent',
+              color: settings.theme === 'dark' ? 'white' : 'var(--text-muted)',
             }}
           >
             <Moon size={13} /> Dark Studio
@@ -223,8 +223,8 @@ export default function SettingsPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: settings.theme === 'light' ? '#6366f1' : 'transparent',
-              color: settings.theme === 'light' ? 'white' : '#94a3b8',
+              background: settings.theme === 'light' ? 'var(--primary)' : 'transparent',
+              color: settings.theme === 'light' ? 'white' : 'var(--text-muted)',
             }}
           >
             <Sun size={13} /> Light Studio
@@ -233,39 +233,39 @@ export default function SettingsPage() {
       </div>
 
       {/* Top Grid: Safety Controls + Dispatcher Defaults + DB Health */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: '20px' }}>
         {/* Production Safety & Dispatcher Engine */}
         <div className="glass-card flex-col" style={{ padding: '22px', gap: '14px' }}>
           <h2
             style={{
               fontSize: '15px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              borderBottom: '1px solid #1e293b',
+              borderBottom: '1px solid var(--border-color)',
               paddingBottom: '12px',
             }}
           >
-            <Shield size={16} color="#10b981" /> Production Safety &amp; Dispatcher Engine
+            <Shield size={16} color="var(--success)" /> Production Safety &amp; Dispatcher Engine
           </h2>
 
           {[
             {
               key: 'prodProtection' as const,
-              title: 'Production Environment Warning Banner',
-              desc: 'Show prominent safety alerts when targeting an environment flagged as Production',
+              title: 'Production Protection',
+              desc: 'Turns on the two production safeguards below',
             },
             {
               key: 'requireConfirmation' as const,
               title: 'Confirm Destructive Requests in Production',
-              desc: 'Prompt confirmation before dispatching DELETE/PUT mutations against Production',
+              desc: 'Ask before sending POST, PUT, PATCH, DELETE or custom methods to a Production environment',
             },
             {
               key: 'blockDestructive' as const,
-              title: 'Block Bulk DELETE in Collection Runner',
-              desc: 'Prevent automated batch execution from firing DELETE requests in Production mode',
+              title: 'Block DELETE in Production',
+              desc: 'Skip DELETE steps in collection runs, and refuse them in the request tester, when the environment is Production',
             },
             {
               key: 'allowSelfSignedSsl' as const,
@@ -287,20 +287,20 @@ export default function SettingsPage() {
                 gap: '12px',
                 padding: '12px 14px',
                 borderRadius: '10px',
-                background: 'rgba(15, 23, 42, 0.5)',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-inset)',
+                border: '1px solid var(--border-color)',
                 cursor: 'pointer',
               }}
             >
               <div>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'white' }}>{item.title}</div>
-                <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>{item.desc}</div>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-main)' }}>{item.title}</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{item.desc}</div>
               </div>
               <input
                 type="checkbox"
                 checked={!!settings[item.key]}
                 onChange={(e) => updateSettings({ [item.key]: e.target.checked })}
-                style={{ accentColor: '#6366f1', width: '16px', height: '16px', flexShrink: 0 }}
+                style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', flexShrink: 0 }}
               />
             </label>
           ))}
@@ -314,15 +314,15 @@ export default function SettingsPage() {
               gap: '12px',
               padding: '12px 14px',
               borderRadius: '10px',
-              background: 'rgba(15, 23, 42, 0.5)',
-              border: '1px solid #1e293b',
+              background: 'var(--bg-inset)',
+              border: '1px solid var(--border-color)',
             }}
           >
             <div>
-              <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Sliders size={13} color="#818cf8" /> Default Request Timeout
+              <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Sliders size={13} color="var(--accent)" /> Default Request Timeout
               </div>
-              <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
                 Abort upstream HTTP requests exceeding this duration
               </div>
             </div>
@@ -347,7 +347,7 @@ export default function SettingsPage() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              borderBottom: '1px solid #1e293b',
+              borderBottom: '1px solid var(--border-color)',
               paddingBottom: '12px',
             }}
           >
@@ -355,13 +355,13 @@ export default function SettingsPage() {
               style={{
                 fontSize: '15px',
                 fontWeight: 800,
-                color: 'white',
+                color: 'var(--text-main)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
               }}
             >
-              <Database size={16} color="#818cf8" /> Live Database &amp; Runtime Telemetry
+              <Database size={16} color="var(--accent)" /> Live Database &amp; Runtime Telemetry
             </h2>
             <button
               type="button"
@@ -381,17 +381,17 @@ export default function SettingsPage() {
                 justifyContent: 'space-between',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: '#090d16',
-                border: '1px solid #1e293b',
+                background: 'var(--code-bg)',
+                border: '1px solid var(--border-color)',
               }}
             >
-              <span style={{ color: '#94a3b8' }}>Connection Status:</span>
+              <span style={{ color: 'var(--text-muted)' }}>Connection Status:</span>
               {health?.healthy ? (
-                <span style={{ color: '#34d399', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ color: 'var(--success)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <CheckCircle2 size={14} /> Connected ({health.dbLatencyMs} ms)
                 </span>
               ) : (
-                <span style={{ color: '#f87171', fontWeight: 700 }}>
+                <span style={{ color: 'var(--danger)', fontWeight: 700 }}>
                   {loadingHealth ? 'Checking...' : health?.error || 'Unreachable'}
                 </span>
               )}
@@ -403,12 +403,12 @@ export default function SettingsPage() {
                 justifyContent: 'space-between',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: '#090d16',
-                border: '1px solid #1e293b',
+                background: 'var(--code-bg)',
+                border: '1px solid var(--border-color)',
               }}
             >
-              <span style={{ color: '#94a3b8' }}>Database Engine:</span>
-              <span className="font-mono" style={{ color: '#e2e8f0', fontWeight: 700 }}>
+              <span style={{ color: 'var(--text-muted)' }}>Database Engine:</span>
+              <span className="font-mono" style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
                 {health?.database || 'PostgreSQL + Prisma ORM'}
               </span>
             </div>
@@ -419,12 +419,12 @@ export default function SettingsPage() {
                 justifyContent: 'space-between',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: '#090d16',
-                border: '1px solid #1e293b',
+                background: 'var(--code-bg)',
+                border: '1px solid var(--border-color)',
               }}
             >
-              <span style={{ color: '#94a3b8' }}>Node.js Runtime:</span>
-              <span className="font-mono" style={{ color: '#a5b4fc', fontWeight: 700 }}>
+              <span style={{ color: 'var(--text-muted)' }}>Node.js Runtime:</span>
+              <span className="font-mono" style={{ color: 'var(--accent)', fontWeight: 700 }}>
                 {health?.nodeVersion || 'v20+'}
               </span>
             </div>
@@ -433,7 +433,7 @@ export default function SettingsPage() {
           {/* Workspace Entity Counts */}
           {health?.counts && (
             <div style={{ marginTop: '4px' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#94a3b8', marginBottom: '8px' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px' }}>
                 Active Workspace Storage Counts
               </div>
               <div
@@ -457,16 +457,16 @@ export default function SettingsPage() {
                   <div
                     key={stat.label}
                     style={{
-                      background: '#090d16',
-                      border: '1px solid #1e293b',
+                      background: 'var(--code-bg)',
+                      border: '1px solid var(--border-color)',
                       borderRadius: '8px',
                       padding: '8px 10px',
                     }}
                   >
-                    <div style={{ fontSize: '16px', fontWeight: 800, color: 'white' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-main)' }}>
                       {stat.val}
                     </div>
-                    <div style={{ fontSize: '10.5px', color: '#64748b' }}>{stat.label}</div>
+                    <div style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>{stat.label}</div>
                   </div>
                 ))}
               </div>
@@ -476,22 +476,22 @@ export default function SettingsPage() {
       </div>
 
       {/* Bottom Grid: Workspace Manager + Workspace Reset / Seed */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: '20px' }}>
         {/* Workspace Manager */}
         <div className="glass-card flex-col" style={{ padding: '22px', gap: '14px' }}>
           <h2
             style={{
               fontSize: '15px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              borderBottom: '1px solid #1e293b',
+              borderBottom: '1px solid var(--border-color)',
               paddingBottom: '12px',
             }}
           >
-            <Layers size={16} color="#38bdf8" /> Multi-Workspace Isolation
+            <Layers size={16} color="var(--info)" /> Multi-Workspace Isolation
           </h2>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -534,22 +534,22 @@ export default function SettingsPage() {
                     justifyContent: 'space-between',
                     padding: '10px 14px',
                     borderRadius: '10px',
-                    background: isActive ? 'rgba(99, 102, 241, 0.16)' : '#090d16',
-                    border: `1px solid ${isActive ? '#6366f1' : '#1e293b'}`,
+                    background: isActive ? 'rgba(99, 102, 241, 0.16)' : 'var(--code-bg)',
+                    border: `1px solid ${isActive ? 'var(--primary)' : 'var(--border-color)'}`,
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       {ws.name}
                       {isDefaultWs && (
-                        <span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>
+                        <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>
                           (Default)
                         </span>
                       )}
                       {isActive && <span className="badge badge-passed">Active</span>}
                     </div>
                     {ws.description && (
-                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>{ws.description}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ws.description}</div>
                     )}
                   </div>
 
@@ -569,7 +569,7 @@ export default function SettingsPage() {
                         type="button"
                         onClick={() => handleDeleteWorkspace(ws.id, ws.name)}
                         className="btn btn-secondary btn-sm"
-                        style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                        style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.35)' }}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -594,23 +594,23 @@ export default function SettingsPage() {
             style={{
               fontSize: '15px',
               fontWeight: 800,
-              color: '#fca5a5',
+              color: 'var(--danger)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              borderBottom: '1px solid #1e293b',
+              borderBottom: '1px solid var(--border-color)',
               paddingBottom: '12px',
             }}
           >
-            <AlertTriangle size={16} color="#ef4444" /> Workspace Data Maintenance &amp; Danger Zone
+            <AlertTriangle size={16} color="var(--danger)" /> Workspace Data Maintenance &amp; Danger Zone
           </h2>
 
           <div
             style={{
               padding: '14px',
               borderRadius: '10px',
-              background: '#090d16',
-              border: '1px solid #1e293b',
+              background: 'var(--code-bg)',
+              border: '1px solid var(--border-color)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -619,10 +619,10 @@ export default function SettingsPage() {
             }}
           >
             <div style={{ flex: 1, minWidth: '200px' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Sparkles size={14} color="#38bdf8" /> Reset &amp; Seed Clean Quickstart Data
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Sparkles size={14} color="var(--info)" /> Reset &amp; Seed Clean Quickstart Data
               </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '3px' }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px' }}>
                 Clears the current workspace and populates a ready-to-run Sample Collection, Local Mock Endpoints, and Default Environment.
               </div>
             </div>
@@ -631,7 +631,7 @@ export default function SettingsPage() {
               disabled={processingClear}
               onClick={() => handleClearOrReseed(true)}
               className="btn btn-secondary btn-sm"
-              style={{ borderColor: '#38bdf8', color: '#38bdf8' }}
+              style={{ borderColor: 'var(--info)', color: 'var(--info)' }}
             >
               Reset &amp; Seed Starter
             </button>
@@ -651,10 +651,10 @@ export default function SettingsPage() {
             }}
           >
             <div style={{ flex: 1, minWidth: '200px' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#fca5a5' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--danger)' }}>
                 Wipe All Active Workspace Data
               </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '3px' }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px' }}>
                 Permanently deletes all collections, endpoints, environments, test runs, comparison history, and mocks in the active workspace.
               </div>
             </div>
@@ -663,7 +663,7 @@ export default function SettingsPage() {
               disabled={processingClear}
               onClick={() => handleClearOrReseed(false)}
               className="btn btn-danger btn-sm"
-              style={{ background: '#ef4444', color: 'white' }}
+              style={{ background: '#dc2626', color: 'white' }}
             >
               <Trash2 size={13} /> Wipe Workspace
             </button>

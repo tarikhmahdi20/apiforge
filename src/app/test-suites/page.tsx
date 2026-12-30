@@ -186,9 +186,9 @@ export default function TestSuitesPage() {
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <CheckSquare size={22} color="#818cf8" /> Automated QA Test Suites
+            <CheckSquare size={22} color="var(--accent)" /> Automated QA Test Suites
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Combine endpoints across multiple collections into Smoke, Sanity, Security, and Regression quality gates
           </p>
         </div>
@@ -203,7 +203,7 @@ export default function TestSuitesPage() {
         <div
           className="glass-card"
           style={{
-            borderLeft: `4px solid ${suiteRunResult.failedTests === 0 ? '#10b981' : '#ef4444'}`,
+            borderLeft: `4px solid ${suiteRunResult.failedTests === 0 ? 'var(--success)' : 'var(--danger)'}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -212,12 +212,12 @@ export default function TestSuitesPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <CheckCircle2 size={20} color="#34d399" />
+            <CheckCircle2 size={20} color="var(--success)" />
             <div>
               <h3 style={{ fontSize: '15px', fontWeight: 800 }}>{suiteRunResult.suiteName}</h3>
-              <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                Passed: <strong style={{ color: '#34d399' }}>{suiteRunResult.passedTests}</strong> &bull; Failed:{' '}
-                <strong style={{ color: '#f87171' }}>{suiteRunResult.failedTests}</strong> &bull; Rate:{' '}
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Passed: <strong style={{ color: 'var(--success)' }}>{suiteRunResult.passedTests}</strong> &bull; Failed:{' '}
+                <strong style={{ color: 'var(--danger)' }}>{suiteRunResult.failedTests}</strong> &bull; Rate:{' '}
                 <strong>{suiteRunResult.passRate}%</strong> ({suiteRunResult.durationMs}ms)
               </div>
             </div>
@@ -242,7 +242,7 @@ export default function TestSuitesPage() {
 
       {/* Suites Grid */}
       {testSuites.length === 0 ? (
-        <div className="glass-card" style={{ padding: '44px', textAlign: 'center', color: '#94a3b8' }}>
+        <div className="glass-card" style={{ padding: '44px', textAlign: 'center', color: 'var(--text-muted)' }}>
           <p style={{ fontSize: '15px', fontWeight: 700 }}>No Test Suites Created Yet</p>
           <p style={{ fontSize: '12.5px', marginTop: '4px', marginBottom: '14px' }}>
             Bundle critical API endpoints across your collections into reusable Regression or Smoke suites.
@@ -281,7 +281,7 @@ export default function TestSuitesPage() {
                     </div>
                   </div>
                   <h2 style={{ fontSize: '16px', fontWeight: 800 }}>{suite.name}</h2>
-                  <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
                     {suite.description || 'Curated API regression suite'}
                   </p>
                 </div>
@@ -289,7 +289,7 @@ export default function TestSuitesPage() {
                 <div
                   style={{
                     paddingTop: '12px',
-                    borderTop: '1px solid #1e293b',
+                    borderTop: '1px solid var(--border-color)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -298,11 +298,11 @@ export default function TestSuitesPage() {
                     fontSize: '11.5px',
                   }}
                 >
-                  <div style={{ color: '#94a3b8' }}>
+                  <div style={{ color: 'var(--text-muted)' }}>
                     <strong>{count}</strong> Endpoints &bull; Env:{' '}
                     <strong>{suite.environment?.name || 'Active Workspace Env'}</strong>
                     {lastRun && (
-                      <span style={{ marginLeft: '8px', color: '#34d399' }}>
+                      <span style={{ marginLeft: '8px', color: 'var(--success)' }}>
                         (Last: {lastRun.passRate}%)
                       </span>
                     )}
@@ -347,7 +347,7 @@ export default function TestSuitesPage() {
             <div className="space-y-4">
               <div className="grid-cols-2">
                 <div>
-                  <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                     Suite Name
                   </label>
                   <input
@@ -360,7 +360,7 @@ export default function TestSuitesPage() {
                 </div>
                 <div className="grid-cols-2">
                   <div>
-                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                       Category
                     </label>
                     <select
@@ -377,7 +377,7 @@ export default function TestSuitesPage() {
                     </select>
                   </div>
                   <div>
-                    <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                       Target Environment
                     </label>
                     <select
@@ -398,7 +398,7 @@ export default function TestSuitesPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   Description
                 </label>
                 <input
@@ -413,7 +413,7 @@ export default function TestSuitesPage() {
               {/* Multi-Collection Endpoint Picker */}
               <div>
                 <div className="flex items-center justify-between" style={{ marginBottom: '8px' }}>
-                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#e2e8f0' }}>
+                  <label style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--text-secondary)' }}>
                     Select Endpoints to Include ({selectedReqIds.length} selected)
                   </label>
                 </div>
@@ -422,24 +422,24 @@ export default function TestSuitesPage() {
                   style={{
                     maxHeight: '300px',
                     overflowY: 'auto',
-                    border: '1px solid #1e293b',
+                    border: '1px solid var(--border-color)',
                     borderRadius: '10px',
                     padding: '10px',
-                    background: '#090d16',
+                    background: 'var(--code-bg)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '10px',
                   }}
                 >
                   {collections.length === 0 ? (
-                    <div style={{ padding: '16px', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+                    <div style={{ padding: '16px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '12px' }}>
                       No collections available. Import or create a collection first.
                     </div>
                   ) : (
                     collections.map((col) => (
-                      <div key={col.id} style={{ borderBottom: '1px solid #1e293b', paddingBottom: '8px' }}>
+                      <div key={col.id} style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>
                         <div className="flex items-center justify-between" style={{ marginBottom: '6px' }}>
-                          <strong style={{ fontSize: '12.5px', color: '#a5b4fc' }}>{col.name}</strong>
+                          <strong style={{ fontSize: '12.5px', color: 'var(--accent)' }}>{col.name}</strong>
                           <button
                             type="button"
                             onClick={() => toggleEntireCollection(col)}
@@ -473,7 +473,7 @@ export default function TestSuitesPage() {
                                 {req.method}
                               </span>
                               <span>{req.name}</span>
-                              <span className="font-mono" style={{ fontSize: '10.5px', color: '#64748b' }}>
+                              <span className="font-mono" style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>
                                 {req.url}
                               </span>
                             </label>

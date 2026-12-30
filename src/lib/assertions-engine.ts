@@ -1,8 +1,9 @@
 import { JSONPath } from 'jsonpath-plus';
+import { validateJsonSchema } from './testing/json-schema';
 
 export interface AssertionRule {
   id?: string;
-  type: 'status' | 'responseTime' | 'header' | 'jsonpath' | 'jsonPath' | 'bodyContains' | 'regex' | string;
+  type: 'status' | 'responseTime' | 'header' | 'jsonpath' | 'jsonPath' | 'bodyContains' | 'regex' | 'jsonSchema' | string;
   target?: string;
   path?: string;
   operator:
@@ -92,7 +93,7 @@ export function evaluateAssertions(
           const targetPath = rule.path || rule.target || '$';
           const pathResult =
             bodyObj && typeof bodyObj === 'object'
-              ? JSONPath({ path: targetPath, json: bodyObj })
+              ? JSONPath({ path: targetPath, json: bodyObj, eval: 'safe' })
               : [];
           const hasMatch = Array.isArray(pathResult) && pathResult.length > 0 && pathResult[0] !== undefined;
           actual = hasMatch
@@ -133,15 +134,24 @@ export function evaluateAssertions(
           break;
         }
 
-        default: {
-          actual = String(response.statusCode);
-          passed = response.statusCode >= 200 && response.statusCode < 300;
+        case 'jsonschema': {
+          const data = typeof response.body === 'string' ? JSON.parse(response.body) : response.body;
+          const outcome = validateJsonSchema(JSON.parse(rule.expected), data);
+          passed = outcome.valid;
+          actual = outcome.valid ? 'valid' : outcome.errors.join('; ');
           break;
         }
+
+        default:
+          actual = `Unknown assertion type "${rule.type}"`;
       }
     } catch (err: any) {
       passed = false;
       actual = `Error: ${err.message}`;
+    }
+
+    if (typeNormalized === 'jsonschema') {
+      return { rule, passed, actual, message: passed ? 'Passed: response matches JSON schema' : `Failed: JSON schema - ${actual}` };
     }
 
     const targetLabel = rule.target || rule.path ? ` (${rule.target || rule.path})` : '';

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -25,6 +25,9 @@ import {
   Braces,
   Upload,
   X,
+  Gauge,
+  Radio,
+  FileCheck2,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -35,6 +38,7 @@ const navSections = [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard },
       { name: 'Collections & cURLs', path: '/collections', icon: FolderTree },
       { name: 'API Request Tester', path: '/api-testing', icon: Send },
+      { name: 'Realtime Client', path: '/realtime', icon: Radio },
     ],
   },
   {
@@ -44,6 +48,8 @@ const navSections = [
       { name: 'Multi-Case Matrix', path: '/api-comparator-multicase', icon: Layers },
       { name: 'Collection Runner', path: '/collection-runner', icon: PlaySquare },
       { name: 'Test Suites', path: '/test-suites', icon: CheckSquare },
+      { name: 'Performance Tests', path: '/performance', icon: Gauge },
+      { name: 'API Contracts', path: '/contracts', icon: FileCheck2 },
       { name: 'cURL Matcher', path: '/curl-matcher', icon: FileCode },
     ],
   },
@@ -78,6 +84,15 @@ export default function Sidebar() {
   const openImportModal = useAppStore((s) => s.openImportModal);
   const mobileSidebarOpen = useAppStore((s) => s.mobileSidebarOpen);
   const setMobileSidebarOpen = useAppStore((s) => s.setMobileSidebarOpen);
+  const [database, setDatabase] = useState<'checking' | 'connected' | 'unavailable'>('checking');
+
+  useEffect(() => {
+    const check = () => fetch('/api/system/health').then((r) => setDatabase(r.ok ? 'connected' : 'unavailable')).catch(() => setDatabase('unavailable'));
+    check();
+    const timer = setInterval(check, 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const statusColor = { checking: 'var(--text-dim)', connected: 'var(--success)', unavailable: 'var(--danger)' }[database];
 
   return (
     <>
@@ -116,8 +131,7 @@ export default function Sidebar() {
               color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: '4px',
-              borderRadius: '6px',
-              display: 'flex',
+              borderRadius: '6px',
               alignItems: 'center',
             }}
             title="Close Menu"
@@ -153,7 +167,7 @@ export default function Sidebar() {
             }}
             className="btn btn-primary"
             style={{ width: '100%', padding: collapsed ? '8px' : '9px 12px' }}
-            title="Import API Collection (Postman, OpenAPI, cURL)"
+            title="Import API Collection"
           >
             <Upload size={15} style={{ flexShrink: 0 }} />
             {!collapsed && <span>Import Collection</span>}
@@ -192,8 +206,8 @@ export default function Sidebar() {
           style={{
             margin: '8px 12px 12px 12px',
             padding: '10px 12px',
-            background: 'rgba(16, 185, 129, 0.08)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
+            background: 'var(--bg-inset)',
+            border: '1px solid var(--border-color)',
             borderRadius: '10px',
             display: 'flex',
             alignItems: 'center',
@@ -201,8 +215,8 @@ export default function Sidebar() {
           }}
         >
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#34d399' }}>
-              PostgreSQL Connected
+            <div style={{ fontSize: '11px', fontWeight: 700, color: statusColor }} role="status">
+              {{ checking: 'Checking database', connected: 'Database connected', unavailable: 'Database unavailable' }[database]}
             </div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
               Ctrl+K for Quick Search
@@ -213,8 +227,7 @@ export default function Sidebar() {
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              background: '#10b981',
-              boxShadow: '0 0 8px #10b981',
+              background: statusColor,
             }}
           />
         </div>

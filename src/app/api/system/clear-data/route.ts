@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
@@ -6,19 +7,23 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const { reseed = false, workspaceId = 'default-workspace-id' } = body;
 
-    // Scope deletions cleanly to the target workspace
-    await prisma.testResult.deleteMany({ where: { testRun: { workspaceId } } });
-    await prisma.testRun.deleteMany({ where: { workspaceId } });
-    await prisma.comparisonRun.deleteMany({ where: { workspaceId } });
-    await prisma.curlComparison.deleteMany({ where: { workspaceId } });
-    await prisma.auditLog.deleteMany({ where: { workspaceId } });
-    await prisma.apiRequest.deleteMany({ where: { collection: { workspaceId } } });
-    await prisma.collectionFolder.deleteMany({ where: { collection: { workspaceId } } });
-    await prisma.testSuite.deleteMany({ where: { workspaceId } });
-    await prisma.environmentVariable.deleteMany({ where: { environment: { workspaceId } } });
-    await prisma.collection.deleteMany({ where: { workspaceId } });
-    await prisma.environment.deleteMany({ where: { workspaceId } });
-    await prisma.mockEndpoint.deleteMany({ where: { workspaceId } });
+    // Scoped to one workspace, and atomic so a failure cannot leave it half-deleted.
+    await prisma.$transaction([
+      prisma.testResult.deleteMany({ where: { testRun: { workspaceId } } }),
+      prisma.testRun.deleteMany({ where: { workspaceId } }),
+      prisma.comparisonRun.deleteMany({ where: { workspaceId } }),
+      prisma.curlComparison.deleteMany({ where: { workspaceId } }),
+      prisma.auditLog.deleteMany({ where: { workspaceId } }),
+      prisma.apiRequest.deleteMany({ where: { collection: { workspaceId } } }),
+      prisma.collectionFolder.deleteMany({ where: { collection: { workspaceId } } }),
+      prisma.testSuite.deleteMany({ where: { workspaceId } }),
+      prisma.environmentVariable.deleteMany({ where: { environment: { workspaceId } } }),
+      prisma.collection.deleteMany({ where: { workspaceId } }),
+      prisma.environment.deleteMany({ where: { workspaceId } }),
+      prisma.mockEndpoint.deleteMany({ where: { workspaceId } }),
+      prisma.requestHistory.deleteMany({ where: { workspaceId } }),
+      prisma.apiSpec.deleteMany({ where: { workspaceId } }),
+    ]);
 
     await prisma.workspace.upsert({
       where: { id: workspaceId },
@@ -155,8 +160,7 @@ export async function POST(req: Request) {
         ? 'Workspace data cleared and clean starter collection & mocks seeded!'
         : 'All collections, test runs, comparison runs, and history in this workspace have been cleared.',
     });
-  } catch (error: any) {
-    console.error('Clear data error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to clear data' }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error, 'Failed to clear data');
   }
 }

@@ -99,7 +99,7 @@ export default function ImportCollectionModal({
   const effectiveDefaultTarget =
     defaultTargetCollectionId !== undefined ? defaultTargetCollectionId : storeTargetColId;
 
-  const [format, setFormat] = useState<'auto' | 'postman' | 'openapi' | 'curl' | 'apiforge'>('auto');
+  const [format, setFormat] = useState<'auto' | 'postman' | 'openapi' | 'curl' | 'apiforge' | 'har' | 'insomnia' | 'http'>('auto');
   const [destinationMode, setDestinationMode] = useState<'new' | 'existing'>('new');
   const [targetCollectionId, setTargetCollectionId] = useState<string>('');
   const [collectionNameOverride, setCollectionNameOverride] = useState<string>('');
@@ -110,6 +110,7 @@ export default function ImportCollectionModal({
   const [existingCollections, setExistingCollections] = useState<any[]>([]);
   const [extraSamples, setExtraSamples] = useState<Array<{ filename: string; sizeBytes: number }>>([]);
   const [importing, setImporting] = useState<boolean>(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -144,6 +145,7 @@ export default function ImportCollectionModal({
   if (!modalOpen) return null;
 
   const handleClose = () => {
+    setWarnings([]);
     if (onClose) onClose();
     else closeStoreModal();
   };
@@ -155,7 +157,7 @@ export default function ImportCollectionModal({
       const text = String(ev.target?.result || '');
       setRawContent(text);
       if (!collectionNameOverride && destinationMode === 'new') {
-        const cleanBase = file.name.replace(/\.(json|ya?ml|sh|txt)$/i, '').replace(/[_-]+/g, ' ');
+        const cleanBase = file.name.replace(/\.(json|ya?ml|sh|txt|har|http|rest)$/i, '').replace(/[_-]+/g, ' ');
         setCollectionNameOverride(cleanBase);
       }
     };
@@ -222,7 +224,8 @@ export default function ImportCollectionModal({
       setRawContent('');
       setUploadedFilename('');
       setCollectionNameOverride('');
-      handleClose();
+      if (data.warnings?.length) setWarnings(data.warnings);
+      else handleClose();
     } catch (err: any) {
       toast.error('Import Error', err.message || 'Network error while importing');
     } finally {
@@ -279,7 +282,7 @@ export default function ImportCollectionModal({
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid #1e293b',
+            borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -296,15 +299,15 @@ export default function ImportCollectionModal({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#818cf8',
+                color: 'var(--accent)',
               }}
             >
               <Upload size={19} />
             </div>
             <div>
               <h2 style={{ fontSize: '16px', fontWeight: 800 }}>Universal Collection Importer</h2>
-              <p style={{ fontSize: '12px', color: '#94a3b8' }}>
-                Import Postman v2.0/v2.1 JSON, OpenAPI 3.x / Swagger (JSON or YAML), Multi-cURL scripts, or APIForge JSON
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Import Postman, OpenAPI or Swagger, Insomnia, HAR, .http, cURL or APIForge files
               </p>
             </div>
           </div>
@@ -323,6 +326,13 @@ export default function ImportCollectionModal({
             gap: '16px',
           }}
         >
+          {warnings.length > 0 && (
+            <div className="notice" role="status">
+              <strong>Imported, but check these points:</strong>
+              <ul style={{ margin: '6px 0 10px 18px', listStyle: 'disc' }}>{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+              <button type="button" className="btn btn-primary btn-sm" onClick={handleClose}>Done</button>
+            </div>
+          )}
           {/* Format Selector Pills */}
           <div>
             <label
@@ -330,7 +340,7 @@ export default function ImportCollectionModal({
                 fontSize: '11px',
                 fontWeight: 700,
                 textTransform: 'uppercase',
-                color: '#94a3b8',
+                color: 'var(--text-muted)',
                 display: 'block',
                 marginBottom: '8px',
               }}
@@ -343,6 +353,9 @@ export default function ImportCollectionModal({
                 { id: 'postman', label: '📦 Postman v2.0 / v2.1' },
                 { id: 'openapi', label: '📜 OpenAPI 3.x / Swagger (JSON/YAML)' },
                 { id: 'curl', label: '💻 cURL / Multi-cURL Script' },
+                { id: 'insomnia', label: 'Insomnia v4 export' },
+                { id: 'har', label: 'HAR recording' },
+                { id: 'http', label: '.http / .rest file' },
                 { id: 'apiforge', label: '⚡ APIForge JSON' },
               ].map((opt) => (
                 <button
@@ -361,8 +374,8 @@ export default function ImportCollectionModal({
           <div className="grid-cols-2">
             <div
               style={{
-                background: 'rgba(15, 23, 42, 0.7)',
-                border: '1px solid #334155',
+                background: 'var(--bg-inset)',
+                border: '1px solid var(--border-color)',
                 borderRadius: '10px',
                 padding: '12px',
               }}
@@ -372,7 +385,7 @@ export default function ImportCollectionModal({
                   fontSize: '11px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: '#94a3b8',
+                  color: 'var(--text-muted)',
                   display: 'block',
                   marginBottom: '8px',
                 }}
@@ -435,8 +448,8 @@ export default function ImportCollectionModal({
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
               style={{
-                border: `2px dashed ${dragActive ? '#6366f1' : '#334155'}`,
-                background: dragActive ? 'rgba(99, 102, 241, 0.12)' : 'rgba(15, 23, 42, 0.6)',
+                border: `2px dashed ${dragActive ? 'var(--primary)' : 'var(--border-color)'}`,
+                background: dragActive ? 'rgba(99, 102, 241, 0.12)' : 'var(--bg-inset)',
                 borderRadius: '10px',
                 padding: '16px',
                 display: 'flex',
@@ -451,16 +464,16 @@ export default function ImportCollectionModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".json,.yaml,.yml,.sh,.txt"
+                accept=".json,.yaml,.yml,.sh,.txt,.har,.http,.rest"
                 style={{ display: 'none' }}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) readDroppedOrSelectedFile(f);
                 }}
               />
-              <Upload size={22} color={uploadedFilename ? '#10b981' : '#818cf8'} />
+              <Upload size={22} color={uploadedFilename ? 'var(--success)' : 'var(--accent)'} />
               {uploadedFilename ? (
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#34d399' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--success)' }}>
                   Loaded: {uploadedFilename} ({rawContent.length.toLocaleString()} chars)
                 </div>
               ) : (
@@ -468,7 +481,7 @@ export default function ImportCollectionModal({
                   <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
                     Click or Drag &amp; Drop Collection File
                   </div>
-                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     Supports <code>.json</code>, <code>.yaml</code>, <code>.yml</code>, <code>.sh</code>, <code>.txt</code>
                   </div>
                 </>
@@ -493,7 +506,7 @@ export default function ImportCollectionModal({
                   fontSize: '11px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: '#94a3b8',
+                  color: 'var(--text-muted)',
                 }}
               >
                 3. Or Paste Raw JSON / OpenAPI YAML / cURL Commands
@@ -549,7 +562,7 @@ export default function ImportCollectionModal({
                   alignItems: 'center',
                   gap: '8px',
                   fontSize: '12px',
-                  color: '#cbd5e1',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                 }}
               >
@@ -557,7 +570,7 @@ export default function ImportCollectionModal({
                   type="checkbox"
                   checked={createEnvFromVars}
                   onChange={(e) => setCreateEnvFromVars(e.target.checked)}
-                  style={{ accentColor: '#6366f1' }}
+                  style={{ accentColor: 'var(--primary)' }}
                 />
                 Automatically create an Environment if collection variables are detected
               </label>
@@ -565,7 +578,7 @@ export default function ImportCollectionModal({
 
             {extraSamples.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
                   <Sparkles size={12} style={{ display: 'inline', marginRight: '4px' }} />
                   Local Samples:
                 </span>
@@ -589,11 +602,11 @@ export default function ImportCollectionModal({
         <div
           style={{
             padding: '14px 24px',
-            borderTop: '1px solid #1e293b',
+            borderTop: '1px solid var(--border-color)',
             display: 'flex',
             justifyContent: 'flex-end',
             gap: '10px',
-            background: 'rgba(15, 23, 42, 0.7)',
+            background: 'var(--bg-inset)',
           }}
         >
           <button onClick={handleClose} disabled={importing} className="btn btn-secondary">

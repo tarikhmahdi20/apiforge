@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request) {
@@ -17,8 +18,8 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json(environments);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -66,8 +67,8 @@ export async function POST(req: Request) {
     }).catch(() => {});
 
     return NextResponse.json(env, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -83,45 +84,37 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Environment not found' }, { status: 404 });
     }
 
-    if (isDefault === true) {
-      await prisma.environment.updateMany({
-        where: { workspaceId: existing.workspaceId, id: { not: id } },
-        data: { isDefault: false },
-      });
-    }
-
-    // 1. Update basic environment properties
-    await prisma.environment.update({
-      where: { id },
-      data: {
-        name: name !== undefined ? String(name).trim() : undefined,
-        isProduction: isProduction !== undefined ? !!isProduction : undefined,
-        isDefault: isDefault !== undefined ? !!isDefault : undefined,
-      },
-    });
-
-    // 2. Synchronize variables if provided
-    if (Array.isArray(variables)) {
-      await prisma.environmentVariable.deleteMany({
-        where: { environmentId: id },
-      });
-
-      const validVariables = variables
-        .filter((v: any) => v && v.key && String(v.key).trim() !== '')
-        .map((v: any) => ({
-          environmentId: id,
-          key: String(v.key).trim(),
-          value: String(v.value ?? ''),
-          isSecret: !!v.isSecret,
-          enabled: v.enabled !== false,
-        }));
-
-      if (validVariables.length > 0) {
-        await prisma.environmentVariable.createMany({
-          data: validVariables,
+    // Variables are replaced as a set, so this must be atomic: a failure halfway would lose them.
+    await prisma.$transaction(async (tx) => {
+      if (isDefault === true) {
+        await tx.environment.updateMany({
+          where: { workspaceId: existing.workspaceId, id: { not: id } },
+          data: { isDefault: false },
         });
       }
-    }
+      await tx.environment.update({
+        where: { id },
+        data: {
+          name: name !== undefined ? String(name).trim() : undefined,
+          isProduction: isProduction !== undefined ? !!isProduction : undefined,
+          isDefault: isDefault !== undefined ? !!isDefault : undefined,
+        },
+      });
+      if (Array.isArray(variables)) {
+        await tx.environmentVariable.deleteMany({ where: { environmentId: id } });
+        await tx.environmentVariable.createMany({
+          data: variables
+            .filter((v: any) => v?.key && String(v.key).trim() !== '')
+            .map((v: any) => ({
+              environmentId: id,
+              key: String(v.key).trim(),
+              value: String(v.value ?? ''),
+              isSecret: !!v.isSecret,
+              enabled: v.enabled !== false,
+            })),
+        });
+      }
+    });
 
     const updated = await prisma.environment.findUnique({
       where: { id },
@@ -142,8 +135,8 @@ export async function PUT(req: Request) {
     }).catch(() => {});
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -173,7 +166,7 @@ export async function DELETE(req: Request) {
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

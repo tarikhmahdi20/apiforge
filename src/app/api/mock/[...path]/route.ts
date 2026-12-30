@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 import { replaceVariables } from '@/lib/variable-replacer';
 
@@ -166,7 +167,7 @@ async function handleMockRequest(
       status: matchedMock.statusCode,
       headers,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { parseCurlCommand } from '@/lib/curl-parser';
 import { compareResponses, compareObjects } from '@/lib/diff-engine';
 import { dispatchHttpRequest } from '@/lib/http-dispatcher';
 import { prisma } from '@/lib/prisma';
+import { redact, redactText } from '@/lib/security/redaction';
 
 export async function GET(req: Request) {
   try {
@@ -14,8 +16,8 @@ export async function GET(req: Request) {
       take: 20,
     });
     return NextResponse.json(history);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
       ignoredFields = ['timestamp', 'requestId', 'createdAt', 'updatedAt'],
       mode = 'EXACT',
       workspaceId = 'default-workspace-id',
-      allowSelfSignedSsl = true,
+      allowSelfSignedSsl = false,
       timeoutMs = 30000,
     } = await req.json();
 
@@ -143,10 +145,10 @@ export async function POST(req: Request) {
     const curlRun = await prisma.curlComparison.create({
       data: {
         workspaceId,
-        name: `cURL Match: ${parsedA.method} ${parsedA.url} vs ${parsedB.method} ${parsedB.url}`,
-        curlA,
-        curlB,
-        diffResult: {
+        name: redactText(`cURL Match: ${parsedA.method} ${parsedA.url} vs ${parsedB.method} ${parsedB.url}`),
+        curlA: redactText(curlA),
+        curlB: redactText(curlB),
+        diffResult: redact({
           parsedA,
           parsedB,
           requestDiffs,
@@ -154,7 +156,7 @@ export async function POST(req: Request) {
           responseA,
           responseB,
           responseComparison,
-        } as any,
+        }) as any,
       },
     });
 
@@ -168,7 +170,7 @@ export async function POST(req: Request) {
       responseComparison,
       curlRun,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'cURL matching failed' }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error, 'cURL matching failed');
   }
 }

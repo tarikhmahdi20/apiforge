@@ -262,15 +262,15 @@ export default function JsonEncoderPage() {
             style={{
               fontSize: '22px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
             }}
           >
-            <Binary size={24} color="#818cf8" /> Token, Base64 &amp; JWT Codec Studio
+            <Binary size={24} color="var(--accent)" /> Token, Base64 &amp; JWT Codec Studio
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Encode &amp; decode Base64 JSON headers, inspect JWT token claims &amp; expiration, and parse URL query strings
           </p>
         </div>
@@ -279,10 +279,10 @@ export default function JsonEncoderPage() {
           style={{
             display: 'flex',
             gap: '4px',
-            background: '#0f172a',
+            background: 'var(--bg-inset)',
             padding: '4px',
             borderRadius: '10px',
-            border: '1px solid #1e293b',
+            border: '1px solid var(--border-color)',
           }}
         >
           <button
@@ -298,8 +298,8 @@ export default function JsonEncoderPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: activeTab === 'base64' ? '#6366f1' : 'transparent',
-              color: activeTab === 'base64' ? 'white' : '#94a3b8',
+              background: activeTab === 'base64' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'base64' ? 'white' : 'var(--text-muted)',
             }}
           >
             <Binary size={14} /> JSON ⇄ Base64
@@ -317,8 +317,8 @@ export default function JsonEncoderPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: activeTab === 'jwt' ? '#6366f1' : 'transparent',
-              color: activeTab === 'jwt' ? 'white' : '#94a3b8',
+              background: activeTab === 'jwt' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'jwt' ? 'white' : 'var(--text-muted)',
             }}
           >
             <KeyRound size={14} /> JWT Inspector
@@ -336,8 +336,8 @@ export default function JsonEncoderPage() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: activeTab === 'url' ? '#6366f1' : 'transparent',
-              color: activeTab === 'url' ? 'white' : '#94a3b8',
+              background: activeTab === 'url' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'url' ? 'white' : 'var(--text-muted)',
             }}
           >
             <Link2 size={14} /> URL &amp; Query Codec
@@ -366,13 +366,13 @@ export default function JsonEncoderPage() {
                 style={{
                   fontSize: '12px',
                   fontWeight: 700,
-                  color: '#e2e8f0',
+                  color: 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
                 }}
               >
-                <Sparkles size={14} color="#fbbf24" /> Presets:
+                <Sparkles size={14} color="var(--warning)" /> Presets:
               </span>
               <button
                 type="button"
@@ -415,7 +415,7 @@ export default function JsonEncoderPage() {
                   alignItems: 'center',
                   gap: '6px',
                   fontSize: '12px',
-                  color: '#cbd5e1',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                 }}
               >
@@ -427,7 +427,7 @@ export default function JsonEncoderPage() {
                     setMinifyBeforeEncode(next);
                     encodeJsonToBase64(jsonText, next, urlSafe);
                   }}
-                  style={{ accentColor: '#6366f1' }}
+                  style={{ accentColor: 'var(--primary)' }}
                 />
                 Minify before encode
               </label>
@@ -438,7 +438,7 @@ export default function JsonEncoderPage() {
                   alignItems: 'center',
                   gap: '6px',
                   fontSize: '12px',
-                  color: '#cbd5e1',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                 }}
               >
@@ -450,7 +450,7 @@ export default function JsonEncoderPage() {
                     setUrlSafe(next);
                     encodeJsonToBase64(jsonText, minifyBeforeEncode, next);
                   }}
-                  style={{ accentColor: '#6366f1' }}
+                  style={{ accentColor: 'var(--primary)' }}
                 />
                 URL-safe (<code>base64url</code>)
               </label>
@@ -461,7 +461,7 @@ export default function JsonEncoderPage() {
                   alignItems: 'center',
                   gap: '6px',
                   fontSize: '12px',
-                  color: '#cbd5e1',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                 }}
               >
@@ -469,14 +469,14 @@ export default function JsonEncoderPage() {
                   type="checkbox"
                   checked={autoConvert}
                   onChange={(e) => setAutoConvert(e.target.checked)}
-                  style={{ accentColor: '#6366f1' }}
+                  style={{ accentColor: 'var(--primary)' }}
                 />
                 Live Sync
               </label>
             </div>
           </div>
 
-          <div
+          <div className="stack-sm"
             style={{
               display: 'grid',
               gridTemplateColumns: '1fr 56px 1fr',
@@ -501,7 +501,7 @@ export default function JsonEncoderPage() {
                 <div
                   style={{
                     fontSize: '11.5px',
-                    color: '#f87171',
+                    color: 'var(--danger)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -512,15 +512,15 @@ export default function JsonEncoderPage() {
               )}
 
               {parsedJsonObj && (
-                <div style={{ borderTop: '1px solid #1e293b', paddingTop: '10px' }}>
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                     Decoded Key-Value Summary
                   </div>
                   <div
                     style={{
                       maxHeight: '140px',
                       overflowY: 'auto',
-                      border: '1px solid #1e293b',
+                      border: '1px solid var(--border-color)',
                       borderRadius: '8px',
                     }}
                   >
@@ -532,12 +532,12 @@ export default function JsonEncoderPage() {
                           gridTemplateColumns: '1.1fr 2fr',
                           padding: '5px 10px',
                           fontSize: '11px',
-                          borderBottom: '1px solid #1e293b',
-                          background: idx % 2 === 0 ? '#0b0f19' : '#0e1422',
+                          borderBottom: '1px solid var(--border-color)',
+                          background: idx % 2 === 0 ? 'var(--code-bg)' : 'var(--bg-inset)',
                         }}
                       >
-                        <span style={{ fontWeight: 700, color: '#94a3b8' }}>{k}</span>
-                        <span className="font-mono" style={{ color: '#e2e8f0', wordBreak: 'break-all' }}>
+                        <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>{k}</span>
+                        <span className="font-mono" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
                           {typeof v === 'object' ? JSON.stringify(v) : String(v)}
                         </span>
                       </div>
@@ -573,8 +573,8 @@ export default function JsonEncoderPage() {
                 style={{
                   padding: '10px',
                   borderRadius: '50%',
-                  borderColor: '#38bdf8',
-                  color: '#38bdf8',
+                  borderColor: 'var(--info)',
+                  color: 'var(--info)',
                 }}
                 title="Decode Base64 to JSON"
               >
@@ -585,7 +585,7 @@ export default function JsonEncoderPage() {
             {/* Right: Base64 Output */}
             <div className="glass-card flex-col" style={{ padding: '16px', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'white' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-main)' }}>
                   Base64 Output ({base64Text.length} chars)
                 </span>
                 <div style={{ display: 'flex', gap: '6px' }}>
@@ -595,14 +595,14 @@ export default function JsonEncoderPage() {
                     className="btn btn-secondary btn-sm"
                     style={{ fontSize: '11px', padding: '3px 8px' }}
                   >
-                    {copiedField === 'b64' ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                    {copiedField === 'b64' ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                     Copy
                   </button>
                   <button
                     type="button"
                     onClick={() => setBase64Text('')}
                     className="btn btn-secondary btn-sm"
-                    style={{ fontSize: '11px', padding: '3px 8px', color: '#ef4444' }}
+                    style={{ fontSize: '11px', padding: '3px 8px', color: 'var(--danger)' }}
                   >
                     <Trash2 size={12} />
                   </button>
@@ -619,9 +619,9 @@ export default function JsonEncoderPage() {
                 className="form-input font-mono"
                 style={{
                   fontSize: '12px',
-                  color: '#34d399',
+                  color: 'var(--success)',
                   lineHeight: 1.55,
-                  background: '#090d16',
+                  background: 'var(--code-bg)',
                   wordBreak: 'break-all',
                   resize: 'vertical',
                 }}
@@ -632,7 +632,7 @@ export default function JsonEncoderPage() {
                 <div
                   style={{
                     fontSize: '11.5px',
-                    color: '#f87171',
+                    color: 'var(--danger)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -646,7 +646,7 @@ export default function JsonEncoderPage() {
               <div
                 style={{
                   marginTop: 'auto',
-                  borderTop: '1px solid #1e293b',
+                  borderTop: '1px solid var(--border-color)',
                   paddingTop: '12px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -654,7 +654,7 @@ export default function JsonEncoderPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '11.5px', color: '#94a3b8', fontWeight: 600 }}>
+                  <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
                     Header Name:
                   </span>
                   <input
@@ -665,7 +665,7 @@ export default function JsonEncoderPage() {
                     style={{ height: '28px', fontSize: '11.5px', maxWidth: '200px' }}
                   />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   <button
                     type="button"
                     onClick={() => handleCopy(`${headerName}: ${base64Text}`, 'hdr')}
@@ -696,7 +696,7 @@ export default function JsonEncoderPage() {
         <div className="space-y-4">
           <div className="glass-card" style={{ padding: '18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'white' }}>
+              <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-main)' }}>
                 Encoded JWT / Bearer Token
               </label>
               <button
@@ -714,7 +714,7 @@ export default function JsonEncoderPage() {
               rows={4}
               placeholder="Paste eyJhbGciOi... or Bearer eyJhbGciOi..."
               className="form-input font-mono"
-              style={{ fontSize: '12px', color: '#a5b4fc', wordBreak: 'break-all' }}
+              style={{ fontSize: '12px', color: 'var(--accent)', wordBreak: 'break-all' }}
             />
           </div>
 
@@ -724,7 +724,7 @@ export default function JsonEncoderPage() {
               style={{
                 padding: '14px 18px',
                 borderColor: 'rgba(239, 68, 68, 0.45)',
-                color: '#fca5a5',
+                color: 'var(--danger)',
                 fontSize: '12.5px',
                 display: 'flex',
                 alignItems: 'center',
@@ -736,7 +736,7 @@ export default function JsonEncoderPage() {
           )}
 
           {decodedJwt && !decodedJwt.error && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '16px' }}>
+            <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '16px' }}>
               <div className="glass-card flex-col" style={{ padding: '18px', gap: '14px' }}>
                 <CodeEditor
                   label="JWT Header (Algorithm & Type)"
@@ -748,8 +748,8 @@ export default function JsonEncoderPage() {
 
                 <div
                   style={{
-                    background: '#090d16',
-                    border: '1px solid #1e293b',
+                    background: 'var(--code-bg)',
+                    border: '1px solid var(--border-color)',
                     borderRadius: '10px',
                     padding: '14px',
                     display: 'flex',
@@ -758,8 +758,8 @@ export default function JsonEncoderPage() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Clock size={14} color="#818cf8" /> Token Lifecycle &amp; Claims
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Clock size={14} color="var(--accent)" /> Token Lifecycle &amp; Claims
                     </span>
                     {decodedJwt.isExpired !== null && (
                       <span className={`badge ${decodedJwt.isExpired ? 'badge-failed' : 'badge-passed'}`}>
@@ -769,16 +769,16 @@ export default function JsonEncoderPage() {
                   </div>
 
                   {decodedJwt.iatDate && (
-                    <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>
-                      Issued At (<code>iat</code>): <strong style={{ color: '#e2e8f0' }}>{decodedJwt.iatDate}</strong>
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                      Issued At (<code>iat</code>): <strong style={{ color: 'var(--text-secondary)' }}>{decodedJwt.iatDate}</strong>
                     </div>
                   )}
                   {decodedJwt.expDate && (
-                    <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>
-                      Expires At (<code>exp</code>): <strong style={{ color: '#e2e8f0' }}>{decodedJwt.expDate}</strong>
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                      Expires At (<code>exp</code>): <strong style={{ color: 'var(--text-secondary)' }}>{decodedJwt.expDate}</strong>
                     </div>
                   )}
-                  <div style={{ fontSize: '11px', color: '#64748b', wordBreak: 'break-all' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', wordBreak: 'break-all' }}>
                     Signature Segment: <code>{decodedJwt.signature || '(unsigned)'}</code>
                   </div>
                 </div>
@@ -803,10 +803,10 @@ export default function JsonEncoderPage() {
       {/* ========================================================= */}
       {activeTab === 'url' && (
         <div className="space-y-4">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="stack-sm" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="glass-card flex-col" style={{ padding: '18px', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: 'white' }}>Decoded URL / Query String</span>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>Decoded URL / Query String</span>
                 <button
                   type="button"
                   onClick={() => setEncodedUrlOutput(encodeURIComponent(rawUrlInput))}
@@ -826,13 +826,13 @@ export default function JsonEncoderPage() {
                 }}
                 rows={8}
                 className="form-input font-mono"
-                style={{ fontSize: '12px', color: '#38bdf8' }}
+                style={{ fontSize: '12px', color: 'var(--info)' }}
               />
             </div>
 
             <div className="glass-card flex-col" style={{ padding: '18px', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: 'white' }}>Percent-Encoded Output</span>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>Percent-Encoded Output</span>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <button
                     type="button"
@@ -863,7 +863,7 @@ export default function JsonEncoderPage() {
                 onChange={(e) => setEncodedUrlOutput(e.target.value)}
                 rows={8}
                 className="form-input font-mono"
-                style={{ fontSize: '12px', color: '#34d399', wordBreak: 'break-all' }}
+                style={{ fontSize: '12px', color: 'var(--success)', wordBreak: 'break-all' }}
               />
             </div>
           </div>
@@ -871,8 +871,8 @@ export default function JsonEncoderPage() {
           {parsedQueryParams.length > 0 && (
             <div className="glass-card" style={{ padding: '18px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                <CheckCircle2 size={15} color="#10b981" />
-                <span style={{ fontSize: '13px', fontWeight: 700, color: 'white' }}>
+                <CheckCircle2 size={15} color="var(--success)" />
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>
                   Parsed Query Parameters ({parsedQueryParams.length})
                 </span>
               </div>
@@ -887,10 +887,10 @@ export default function JsonEncoderPage() {
                   <tbody>
                     {parsedQueryParams.map((p, idx) => (
                       <tr key={idx}>
-                        <td className="font-mono" style={{ color: '#38bdf8', fontWeight: 700 }}>
+                        <td className="font-mono" style={{ color: 'var(--info)', fontWeight: 700 }}>
                           {p.key}
                         </td>
-                        <td className="font-mono" style={{ color: '#e2e8f0' }}>
+                        <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
                           {p.value}
                         </td>
                       </tr>

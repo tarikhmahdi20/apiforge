@@ -79,7 +79,7 @@ export default function Header() {
           <button
             type="button"
             onClick={() => openImportModal(null)}
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary btn-sm topbar-import"
             title="Import Postman, OpenAPI YAML/JSON, or cURL Collection"
           >
             <Upload size={13} /> <span className="hidden sm:inline">Import Collection</span><span className="sm:hidden">Import</span>
@@ -87,21 +87,22 @@ export default function Header() {
 
           {/* Global Environment Selector */}
           <div className="env-badge">
-            <Globe size={15} color="#818cf8" />
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Env:</span>
+            <Globe size={15} color="var(--accent)" />
+            <span className="hidden sm:inline" style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Env:</span>
             <select
+              aria-label="Environment"
               value={activeEnvironmentId || ''}
               onChange={(e) => setActiveEnvironmentId(e.target.value || null)}
               className="env-select"
             >
-              <option value="" style={{ background: '#0f172a', color: 'white' }}>
+              <option value="" style={{ background: 'var(--bg-inset)', color: 'var(--text-main)' }}>
                 No Environment
               </option>
               {environments.map((env) => (
                 <option
                   key={env.id}
                   value={env.id}
-                  style={{ background: '#0f172a', color: 'white' }}
+                  style={{ background: 'var(--bg-inset)', color: 'var(--text-main)' }}
                 >
                   {env.name} {env.isProduction ? '⚠️ (Prod)' : ''}
                 </option>
@@ -112,7 +113,7 @@ export default function Header() {
               <span
                 style={{
                   background: 'rgba(239, 68, 68, 0.2)',
-                  color: '#f87171',
+                  color: 'var(--danger)',
                   fontSize: '10px',
                   padding: '2px 6px',
                   borderRadius: '4px',
@@ -127,8 +128,9 @@ export default function Header() {
 
           {/* Workspace Switcher */}
           <div className="env-badge">
-            <Layers size={15} color="#10b981" />
+            <Layers size={15} color="var(--success)" />
             <select
+              aria-label="Workspace"
               value={activeWorkspaceId}
               onChange={(e) => {
                 if (e.target.value === '__create_new__') {
@@ -143,14 +145,14 @@ export default function Header() {
                 <option
                   key={ws.id}
                   value={ws.id}
-                  style={{ background: '#0f172a', color: 'white' }}
+                  style={{ background: 'var(--bg-inset)', color: 'var(--text-main)' }}
                 >
                   {ws.name}
                 </option>
               ))}
               <option
                 value="__create_new__"
-                style={{ background: '#0f172a', color: '#818cf8', fontWeight: 700 }}
+                style={{ background: 'var(--bg-inset)', color: 'var(--accent)', fontWeight: 700 }}
               >
                 + Create New Workspace...
               </option>

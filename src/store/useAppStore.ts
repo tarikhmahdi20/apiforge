@@ -72,9 +72,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   prodProtection: true,
   requireConfirmation: true,
   blockDestructive: false,
-  allowSelfSignedSsl: true,
+  allowSelfSignedSsl: false,
   defaultTimeoutMs: 30000,
-  maskSecretsInReports: false,
+  maskSecretsInReports: true,
   theme: 'dark',
 };
 
@@ -98,7 +98,8 @@ export const useAppStore = create<AppStoreState>()(
         get().fetchEnvironments(id);
       },
 
-      setActiveEnvironmentId: (id) => set({ activeEnvironmentId: id }),
+      // '' records a deliberate "no environment", so a reload does not pick one.
+      setActiveEnvironmentId: (id) => set({ activeEnvironmentId: id || '' }),
 
       updateSettings: (partial) =>
         set((state) => ({
@@ -168,8 +169,9 @@ export const useAppStore = create<AppStoreState>()(
           if (Array.isArray(data)) {
             const currentEnvId = get().activeEnvironmentId;
             let resolvedEnvId = currentEnvId;
-            if (!resolvedEnvId || !data.some((e: EnvironmentItem) => e.id === resolvedEnvId)) {
-              const def = data.find((e: EnvironmentItem) => e.isDefault) || data[0];
+            if (resolvedEnvId !== '' && !data.some((e: EnvironmentItem) => e.id === resolvedEnvId)) {
+              // Production is only ever activated by the user or as the workspace default.
+              const def = data.find((e: EnvironmentItem) => e.isDefault) || data.find((e: EnvironmentItem) => !e.isProduction);
               resolvedEnvId = def ? def.id : null;
             }
             set({ environments: data, activeEnvironmentId: resolvedEnvId });

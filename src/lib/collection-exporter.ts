@@ -1,4 +1,5 @@
 import yaml from 'js-yaml';
+import { advancedAuthToPostman } from './importers';
 import { buildCurlFromRequest } from './curl-parser';
 
 export interface ExportableRequest {
@@ -32,6 +33,15 @@ export interface ExportableCollection {
   tags?: string[];
   folders?: ExportableFolder[];
   requests?: ExportableRequest[];
+}
+
+function jsonArray(text: string): any[] | null {
+  try {
+    const value = JSON.parse(text);
+    return Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 function toPostmanRequestItem(req: ExportableRequest) {
@@ -84,12 +94,24 @@ function toPostmanRequestItem(req: ExportableRequest) {
           { key: 'in', value: req.auth.in || 'header', type: 'string' },
         ],
       };
+    } else {
+      postmanAuth = advancedAuthToPostman(req.auth);
     }
   }
 
   let postmanBody: any = undefined;
   if (req.bodyType && req.bodyType !== 'none' && req.body) {
-    if (req.bodyType === 'x-www-form-urlencoded') {
+    const fields = jsonArray(req.body);
+    if (req.bodyType === 'form-data') {
+      postmanBody = {
+        mode: 'formdata',
+        formdata: (fields || []).map((x) => ({ key: x.key, type: x.type || 'text', ...(x.type === 'file' ? { src: x.fileName || '' } : { value: x.value ?? '' }), disabled: x.enabled === false })),
+      };
+    } else if (req.bodyType === 'x-www-form-urlencoded' && fields) {
+      postmanBody = { mode: 'urlencoded', urlencoded: fields.map((x) => ({ key: x.key, value: x.value ?? '', type: 'text', disabled: x.enabled === false })) };
+    } else if (req.bodyType === 'binary') {
+      postmanBody = { mode: 'file', file: {} };
+    } else if (req.bodyType === 'x-www-form-urlencoded') {
       const pairs = String(req.body)
         .split('&')
         .filter(Boolean)

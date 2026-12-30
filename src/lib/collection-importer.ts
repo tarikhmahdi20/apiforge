@@ -1,8 +1,9 @@
 import yaml from 'js-yaml';
 import { prisma } from './prisma';
 import { parseMultipleCurls } from './curl-parser';
+import { advancedAuthFromPostman, looksLikeHttpFile, planFromHar, planFromHttpFile, planFromInsomnia } from './importers';
 
-export type ImportFormat = 'auto' | 'postman' | 'openapi' | 'curl' | 'apiforge';
+export type ImportFormat = 'auto' | 'postman' | 'openapi' | 'curl' | 'apiforge' | 'har' | 'insomnia' | 'http';
 
 export interface ImportCollectionOptions {
   data: any; // Raw string (JSON / YAML / cURL) or parsed JSON object
@@ -45,6 +46,8 @@ export interface NormalizedImportPlan {
   folders: ImportedFolderNode[];
   requests: ImportedRequestNode[];
   variables: Array<{ key: string; value: string }>;
+  /** Anything that could not be carried over, for the user to review. */
+  warnings?: string[];
 }
 
 function parseInputPayload(raw: any): { asString: string; asObject: any | null } {
@@ -88,17 +91,21 @@ function detectImportFormat(asString: string, asObject: any | null, requested?: 
     if (asObject.openapi || asObject.swagger || asObject.paths) {
       return 'openapi';
     }
+    if (Array.isArray(asObject.log?.entries)) return 'har';
+    if (asObject._type === 'export' || String(asObject.type || '').startsWith('collection.insomnia.rest')) return 'insomnia';
     if (asObject.info || Array.isArray(asObject.item)) {
       return 'postman';
     }
   }
+
+  if (looksLikeHttpFile(asString)) return 'http';
 
   if (/curl(?:\.exe)?\s+/i.test(asString) || /^https?:\/\//i.test(asString.trim())) {
     return 'curl';
   }
 
   throw new Error(
-    'Unable to recognize collection format. Supported formats: Postman Collection v2.0/v2.1 (JSON), OpenAPI 3.x / Swagger 2.0 (JSON or YAML), Multi-cURL Script, or APIForge JSON.'
+    'Unable to recognize collection format. Supported formats: Postman Collection v2.0/v2.1 (JSON), OpenAPI 3.x / Swagger 2.0 (JSON or YAML), Insomnia v4, HAR, .http files, cURL scripts, or APIForge JSON.'
   );
 }
 
@@ -389,7 +396,7 @@ function parsePostmanAuth(authNode: any): any {
     const loc = arr.find((x: any) => x.key === 'in')?.value || 'header';
     return { type: 'apiKey', key: String(k), value: String(v), in: loc === 'query' ? 'query' : 'header' };
   }
-  return { type: 'none' };
+  return advancedAuthFromPostman(t, authNode[t]) ?? { type: 'none', unsupported: t };
 }
 
 function parsePostmanUrl(urlField: any): {
@@ -483,6 +490,7 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
     });
   }
 
+  const warnings: string[] = [];
   const rootAuth = parsePostmanAuth(doc?.auth);
   let folderSeq = 0;
   let reqSeq = 0;
@@ -550,14 +558,20 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
               .map((u: any) => `${encodeURIComponent(u.key)}=${encodeURIComponent(u.value ?? '')}`)
               .join('&');
           } else if (mode === 'formdata' && Array.isArray(reqObj.body.formdata)) {
-            bodyType = 'json';
-            const fdObj: Record<string, string> = {};
-            reqObj.body.formdata
-              .filter((f: any) => f && !f.disabled && f.key)
-              .forEach((f: any) => {
-                fdObj[f.key] = String(f.value ?? f.src ?? '');
-              });
-            body = JSON.stringify(fdObj, null, 2);
+            bodyType = 'form-data';
+            const fields = reqObj.body.formdata.filter((f: any) => f && f.key);
+            if (fields.some((f: any) => f.type === 'file')) {
+              warnings.push(`"${item.name}": choose the file for its form-data field again.`);
+            }
+            body = JSON.stringify(
+              fields.map((f: any) =>
+                f.type === 'file'
+                  ? { key: String(f.key), type: 'file', fileName: String([f.src].flat()[0] || 'file').split(/[\\/]/).pop(), enabled: !f.disabled }
+                  : { key: String(f.key), value: String(f.value ?? ''), type: 'text', enabled: !f.disabled }
+              )
+            );
+          } else if (mode === 'file') {
+            warnings.push(`"${item.name}": the binary file body was not imported.`);
           } else if (mode === 'graphql' && reqObj.body.graphql) {
             bodyType = 'graphql';
             let varsObj: any = {};
@@ -599,7 +613,11 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
           });
         }
 
-        const itemAuth = reqObj.auth ? parsePostmanAuth(reqObj.auth) : inheritedAuth || { type: 'none' };
+        let itemAuth = reqObj.auth ? parsePostmanAuth(reqObj.auth) : inheritedAuth || { type: 'none' };
+        if (itemAuth.unsupported) {
+          warnings.push(`"${item.name}": ${itemAuth.unsupported} authentication was not imported.`);
+          itemAuth = { type: 'none' };
+        }
 
         requests.push({
           folderTempId: parentTempId,
@@ -630,6 +648,7 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
     folders,
     requests,
     variables,
+    warnings,
   };
 }
 
@@ -693,6 +712,11 @@ function resolveOpenApiSchemaSample(schema: any, rootSpec: any, visited = new Se
   if (schema.format === 'date-time') return '{{$isoTimestamp}}';
   if (schema.format === 'date') return '{{$isoDate}}';
   return 'string';
+}
+
+function resolveRef(node: any, root: any): any {
+  if (typeof node?.$ref !== 'string') return node;
+  return node.$ref.replace(/^#\//, '').split('/').reduce((o: any, k: string) => o?.[k], root);
 }
 
 function buildPlanFromOpenApi(spec: any): NormalizedImportPlan {
@@ -769,7 +793,8 @@ function buildPlanFromOpenApi(spec: any): NormalizedImportPlan {
         { key: 'Accept', value: 'application/json', enabled: true },
       ];
 
-      combinedParams.forEach((param: any) => {
+      combinedParams.forEach((rawParam: any) => {
+        const param = resolveRef(rawParam, spec);
         if (!param || !param.name) return;
         const sampleVal =
           param.example ??
@@ -795,10 +820,22 @@ function buildPlanFromOpenApi(spec: any): NormalizedImportPlan {
       // Extract requestBody (OpenAPI 3.x) or body parameter (Swagger 2.0)
       let bodyType = 'none';
       let body = '';
-      if (op.requestBody?.content) {
-        const jsonMedia =
-          op.requestBody.content['application/json'] ||
-          Object.values(op.requestBody.content)[0];
+      const requestBody = resolveRef(op.requestBody, spec);
+      if (requestBody?.content) {
+        const jsonMedia = requestBody.content['application/json'];
+        const formType = ['multipart/form-data', 'application/x-www-form-urlencoded'].find((t) => requestBody.content[t]);
+        if (!jsonMedia && formType) {
+          const sample = resolveOpenApiSchemaSample(requestBody.content[formType].schema, spec);
+          const fields = Object.entries(sample || {}).map(([key, v]) => ({ key, value: typeof v === 'string' ? v : JSON.stringify(v), type: 'text', enabled: true }));
+          bodyType = formType === 'multipart/form-data' ? 'form-data' : 'x-www-form-urlencoded';
+          body = JSON.stringify(fields);
+        } else if (!jsonMedia) {
+          const [type, media] = Object.entries<any>(requestBody.content)[0] || [];
+          bodyType = /json/.test(type || '') ? 'json' : /xml/.test(type || '') ? 'xml' : 'raw';
+          const sample = media?.example ?? resolveOpenApiSchemaSample(media?.schema, spec);
+          body = typeof sample === 'string' ? sample : bodyType === 'xml' ? '' : JSON.stringify(sample, null, 2);
+          if (type) headers.push({ key: 'Content-Type', value: type, enabled: true });
+        }
         if (jsonMedia) {
           bodyType = 'json';
           const sample =
@@ -951,6 +988,12 @@ export function buildImportPlan(
   } else if (detected === 'apiforge') {
     if (!asObject) throw new Error('Invalid APIForge JSON payload.');
     plan = buildPlanFromApiForgeJson(asObject);
+  } else if (detected === 'har') {
+    plan = planFromHar(asObject);
+  } else if (detected === 'insomnia') {
+    plan = planFromInsomnia(asObject);
+  } else if (detected === 'http') {
+    plan = planFromHttpFile(asString);
   } else {
     plan = buildPlanFromCurlScript(asString);
   }
@@ -1237,6 +1280,7 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
     foldersCount: plan.folders.length,
     createdEnvironmentId,
     variablesCount: plan.variables.length,
+    warnings: plan.warnings ?? [],
   };
 }
 

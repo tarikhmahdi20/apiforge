@@ -32,9 +32,19 @@
     - 🧪 **JUnit XML (CI/CD integration)**
     - 📄 **Raw JSON**
 
-- **Postman & OpenAPI Importer**:
-  - Import Postman Collections (v2.1) with nested folders and scripts.
-  - Import OpenAPI 3.0 / Swagger JSON specifications.
+- **Importers**:
+  - Postman, OpenAPI 3 and Swagger 2, Insomnia v4, HAR, `.http` files, cURL and APIForge JSON.
+  - Lists anything that could not be imported.
+
+- **Performance Tests**: load, stress, spike and soak profiles with limits, pass criteria and live charts.
+
+- **API Contracts**: store OpenAPI versions, find breaking changes, and check real responses against them.
+
+- **Realtime Client**: WebSocket and server-sent events.
+
+- **AI Assistant (optional)**: explains responses, writes tests, reviews security. Works with Anthropic or any OpenAI-compatible service.
+
+- **Command Line**: run collections and suites in CI, with JUnit output.
 
 - **cURL Command Matcher**:
   - Instantly compare any two cURL commands for header, query parameter, payload, and URL differences.
@@ -62,7 +72,7 @@ Follow these instructions to set up and run APIForge on another computer (Window
 
 Before starting, make sure your computer has the following installed:
 
-1. **Node.js**: `v18.18.0` or higher (Node.js 20+ LTS recommended).
+1. **Node.js**: 22 LTS or later.
    - Check version: `node -v`
 2. **Git**:
    - Check version: `git -v`
@@ -114,44 +124,32 @@ Open `.env` in your text editor and verify or update your PostgreSQL connection 
 DATABASE_URL="postgresql://<USERNAME>:<PASSWORD>@localhost:5432/apiforge_db?schema=public"
 ```
 
-> **Default PostgreSQL settings:**
-> - If your PostgreSQL user is `postgres` and password is `postgres`, the default string `postgresql://postgres:postgres@localhost:5432/apiforge_db?schema=public` will work directly.
-> - Adjust `<USERNAME>` and `<PASSWORD>` to match your local PostgreSQL configuration.
-
 ---
 
 ### 5. Setup the PostgreSQL Database
 
-#### Option A: Quick Setup (Automated via script)
-Run the bundled database creation helper:
-```bash
-node test-db.js
-```
-*This checks if the database `apiforge_db` exists and automatically creates it if it does not.*
+Create the database named in `DATABASE_URL`, then apply the migrations:
 
-#### Option B: Manual Setup via psql
-If you prefer creating the database manually via CLI:
 ```bash
-psql -U postgres -h localhost -c "CREATE DATABASE apiforge_db;"
+npm run db:create
+npm run db:deploy
+```
+
+*(Optional) Add sample data. It is skipped if the default workspace already has collections:*
+```bash
+npm run db:seed
 ```
 
 ---
 
-### 6. Sync Prisma Schema & Generate Client
+### 6. Upgrading a database created with `prisma db push`
 
-Generate the Prisma Client and push the schema directly to your PostgreSQL database:
+Skip this for a new installation. Back up the database first.
 
 ```bash
-# 1. Generate Prisma Client
-npx prisma generate
-
-# 2. Sync database schema
-npx prisma db push
-```
-
-*(Optional) Seed sample workspace and demonstration data:*
-```bash
-npm run db:seed
+npx prisma migrate resolve --applied 0_init
+npm run db:deploy
+npm run db:encrypt-secrets
 ```
 
 ---
@@ -174,18 +172,62 @@ npm run start
 
 ---
 
+## 🔐 Security and Configuration
+
+APIForge listens on this computer only. Secrets are encrypted with a key in `.apiforge/master.key`. **Back up that file with the database**: without it, stored secrets cannot be read.
+
+`.env.example` lists every setting. To let other machines connect, set both `APIFORGE_ALLOWED_HOSTS` and `APIFORGE_ACCESS_TOKEN`, and serve the app over HTTPS. There are no user accounts yet.
+
+### AI assistant
+
+Add to `.env` and restart:
+
+```env
+APIFORGE_AI_PROVIDER=anthropic
+APIFORGE_AI_API_KEY=your-key
+```
+
+For an OpenAI-compatible service, use `openai` and also set `APIFORGE_AI_BASE_URL` and `APIFORGE_AI_MODEL`.
+
+---
+
+## ⌨️ Command Line and CI
+
+Start APIForge, then:
+
+```bash
+node bin/apiforge.mjs list
+node bin/apiforge.mjs run --collection "Users API" --env Staging --junit results.xml
+```
+
+The exit code is 0 when everything passed, 1 for failures and 2 when the run could not start. `--help` lists all options. `.github/workflows/ci.yml` tests APIForge itself.
+
+---
+
 ## 📜 Available NPM Scripts
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Starts Next.js development server on port 3000 |
-| `npm run build` | Generates Prisma client and compiles the production build |
-| `npm run start` | Starts the production Next.js server |
-| `npm run lint` | Runs Next.js ESLint checks |
-| `npm run db:generate` | Regenerates Prisma Client JavaScript bindings |
-| `npm run db:push` | Pushes Prisma schema changes directly into the database |
-| `npm run db:migrate` | Runs Prisma development migrations |
-| `npm run db:seed` | Seeds database with initial data |
+| `npm run dev` | Starts the development server on port 3000 |
+| `npm run build` | Generates the Prisma client and builds for production |
+| `npm run start` | Starts the production server |
+| `npm run check` | Type check, lint and unit tests |
+| `npm test` | Unit tests |
+| `npm run test:integration` | Tests the built server; needs `TEST_DATABASE_URL` |
+| `npm run test:e2e` | Browser tests; also needs Edge or Chrome |
+| `npm run db:create` | Creates the database if it is missing |
+| `npm run db:deploy` | Applies migrations |
+| `npm run db:migrate` | Creates a migration during development |
+| `npm run db:encrypt-secrets` | Encrypts secrets stored by older versions |
+| `npm run db:seed` | Adds sample data |
+
+`TEST_DATABASE_URL` must point to a disposable database whose name contains "test". The tests delete data.
+
+---
+
+## 📚 Documentation
+
+[Audit](docs/FULL_APPLICATION_AUDIT.md) · [Requirements](docs/PRODUCT_REQUIREMENTS.md) · [Roadmap](docs/FEATURE_ROADMAP.md) · [Architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Database](docs/DATABASE_ARCHITECTURE.md) · [Security](docs/SECURITY_AUDIT.md) · [UX](docs/UX_UI_AUDIT.md)
 
 ---
 

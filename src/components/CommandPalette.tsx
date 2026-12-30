@@ -16,6 +16,9 @@ import {
   Sun,
   Moon,
   X,
+  Gauge,
+  Radio,
+  FileCheck2,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -75,6 +78,14 @@ export default function CommandPalette() {
 
   const quickActions = useMemo(
     () => [
+      ...([['Open Performance Tests', '/performance', Gauge], ['Open API Contracts', '/contracts', FileCheck2], ['Open Realtime Client (WebSocket / SSE)', '/realtime', Radio]] as const).map(([label, path, icon]) => ({
+        label,
+        icon,
+        run: () => {
+          setOpen(false);
+          router.push(path);
+        },
+      })),
       {
         label: 'Import API Collection (Postman / OpenAPI / cURL)',
         icon: Upload,
@@ -185,10 +196,10 @@ export default function CommandPalette() {
             alignItems: 'center',
             gap: '12px',
             padding: '14px 18px',
-            borderBottom: '1px solid #1e293b',
+            borderBottom: '1px solid var(--border-color)',
           }}
         >
-          <Search size={18} color="#818cf8" />
+          <Search size={18} color="var(--accent)" />
           <input
             autoFocus
             type="text"
@@ -218,7 +229,7 @@ export default function CommandPalette() {
                   fontSize: '10px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: '#64748b',
+                  color: 'var(--text-dim)',
                   padding: '4px 10px',
                 }}
               >
@@ -245,7 +256,7 @@ export default function CommandPalette() {
                     cursor: 'pointer',
                     textAlign: 'left',
                   }}
-                  className="hover:bg-slate-800/60"
+                  className="hover:bg-[color:var(--bg-hover)]"
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                     <span className={`badge badge-${(r.method || 'GET').toLowerCase()}`}>
@@ -253,7 +264,7 @@ export default function CommandPalette() {
                     </span>
                     <span style={{ fontSize: '12.5px', fontWeight: 600 }}>{r.name}</span>
                   </div>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                     {r.collection?.name || ''}
                   </span>
                 </button>
@@ -268,7 +279,7 @@ export default function CommandPalette() {
                   fontSize: '10px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: '#64748b',
+                  color: 'var(--text-dim)',
                   padding: '4px 10px',
                 }}
               >
@@ -294,9 +305,9 @@ export default function CommandPalette() {
                     cursor: 'pointer',
                     textAlign: 'left',
                   }}
-                  className="hover:bg-slate-800/60"
+                  className="hover:bg-[color:var(--bg-hover)]"
                 >
-                  <FolderTree size={15} color="#818cf8" />
+                  <FolderTree size={15} color="var(--accent)" />
                   <span style={{ fontSize: '12.5px', fontWeight: 600 }}>{c.name}</span>
                 </button>
               ))}
@@ -310,7 +321,7 @@ export default function CommandPalette() {
                   fontSize: '10px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: '#64748b',
+                  color: 'var(--text-dim)',
                   padding: '4px 10px',
                 }}
               >
@@ -336,9 +347,9 @@ export default function CommandPalette() {
                       textAlign: 'left',
                       fontSize: '12.5px',
                     }}
-                    className="hover:bg-slate-800/60"
+                    className="hover:bg-[color:var(--bg-hover)]"
                   >
-                    <Icon size={15} color="#818cf8" />
+                    <Icon size={15} color="var(--accent)" />
                     <span>{act.label}</span>
                   </button>
                 );

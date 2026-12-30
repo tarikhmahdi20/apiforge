@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       foldersCount: result.foldersCount,
       createdEnvironmentId: result.createdEnvironmentId,
       variablesCount: result.variablesCount,
+      warnings: result.warnings,
       collection: result.collection,
     });
   } catch (error: any) {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import fs from 'fs';
 import path from 'path';
 import { importCollectionIntoDb } from '@/lib/collection-importer';
@@ -26,8 +27,8 @@ export async function GET() {
     });
 
     return NextResponse.json({ samples });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
       variablesCount: result.variablesCount,
       collection: result.collection,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

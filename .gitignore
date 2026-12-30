@@ -44,3 +44,6 @@ inspect_extra.py
 test_import.py
 install_deps.py
 reinstall_modules.py
+
+# Generated encryption key
+/.apiforge/

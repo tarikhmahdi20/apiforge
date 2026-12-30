@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request) {
@@ -52,9 +53,8 @@ export async function GET(req: Request) {
       comparisons,
       auditLogs,
     });
-  } catch (error: any) {
-    console.error('History API error:', error);
-    return NextResponse.json({ runs: [], comparisons: [], auditLogs: [] }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -86,8 +86,7 @@ export async function DELETE(req: Request) {
     await prisma.report.deleteMany({ where: { id } });
 
     return NextResponse.json({ success: true, message: 'Report deleted successfully' });
-  } catch (error: any) {
-    console.error('Delete report error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

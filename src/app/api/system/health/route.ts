@@ -49,14 +49,15 @@ export async function GET(req: Request) {
         auditLogs,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
+    console.error('[health]', error);
     return NextResponse.json(
       {
         healthy: false,
         dbLatencyMs: Date.now() - start,
-        error: error.message || 'Database connection failed',
+        error: 'Database connection failed. Check DATABASE_URL and the server log.',
       },
-      { status: 500 }
+      { status: 503 }
     );
   }
 }

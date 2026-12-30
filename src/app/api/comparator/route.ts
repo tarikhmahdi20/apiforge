@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 import { compareResponses, compareObjects, DiffItem } from '@/lib/diff-engine';
 import { replaceVariables } from '@/lib/variable-replacer';
 import { buildCurlFromRequest } from '@/lib/curl-parser';
 import { loadEnvironmentVariablesMap } from '@/lib/http-dispatcher';
-import axios from 'axios';
-import https from 'https';
-import http from 'http';
+import { hasHeader, sendHttp } from '@/lib/http/transport';
+import { applyAuth } from '@/lib/http/auth';
+import { buildBody } from '@/lib/http/body';
+import { redact } from '@/lib/security/redaction';
 
 interface CustomHeaderOption {
   key: string;
@@ -132,24 +134,19 @@ async function dispatchEndpoint(
     });
   }
 
-  // Apply reqObj.auth if present before overrides
-  if (reqObj.auth && reqObj.auth.type && reqObj.auth.type !== 'none') {
-    if (reqObj.auth.type === 'bearer' && reqObj.auth.token) {
-      headers['Authorization'] = `Bearer ${replaceVariables(String(reqObj.auth.token), vars)}`;
-    } else if (reqObj.auth.type === 'basic' && reqObj.auth.username !== undefined) {
-      const u = replaceVariables(String(reqObj.auth.username || ''), vars);
-      const p = replaceVariables(String(reqObj.auth.password || ''), vars);
-      headers['Authorization'] = `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`;
-    } else if (reqObj.auth.type === 'apiKey' && reqObj.auth.key) {
-      const k = replaceVariables(String(reqObj.auth.key), vars);
-      const v = replaceVariables(String(reqObj.auth.value || ''), vars);
-      if (reqObj.auth.in === 'query') {
-        targetUrl += `${targetUrl.includes('?') ? '&' : '?'}${encodeURIComponent(k)}=${encodeURIComponent(v)}`;
-      } else {
-        headers[k] = v;
-      }
-    }
+  // Saved auth goes first so collection, endpoint and custom header overrides can replace it.
+  const savedAuth = Object.fromEntries(
+    Object.entries(reqObj.auth || {}).map(([k, v]) => [k, typeof v === 'string' ? replaceVariables(v, vars) : v])
+  );
+  const signable = { method: (reqObj.method || 'GET').toUpperCase(), url: targetUrl, headers };
+  let errMessage: string | null = null;
+  let errCode: string | undefined;
+  try {
+    await applyAuth(savedAuth, signable, { rejectUnauthorized: options.allowSelfSignedSsl === false });
+  } catch (err: any) {
+    errMessage = err.message;
   }
+  targetUrl = signable.url;
 
   if (Array.isArray(options.collectionHeaders)) {
     options.collectionHeaders.forEach((ch: any) => {
@@ -232,61 +229,40 @@ async function dispatchEndpoint(
     }
   }
 
-  let dataPayload: any = undefined;
-  if (reqObj.bodyType === 'json' && reqObj.body) {
-    dataPayload = replaceVariables(String(reqObj.body), vars);
-    if (!Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {
-      headers['Content-Type'] = 'application/json';
-    }
-  } else if (reqObj.body) {
-    dataPayload = replaceVariables(String(reqObj.body), vars);
-  }
-
-  const startTime = Date.now();
+  const method = (reqObj.method || 'GET').toUpperCase();
   let statusCode = 0;
   let resHeaders: Record<string, string> = {};
   let resData: any = null;
-  let errMessage: string | null = null;
+  let dataPayload: any = undefined;
+  const startTime = Date.now();
 
-  try {
-    const httpsAgent = new https.Agent({
-      rejectUnauthorized: options.allowSelfSignedSsl === false ? true : false,
-    });
-    const httpAgent = new http.Agent({ keepAlive: true });
-
-    const axiosConfig: any = {
-      url: targetUrl,
-      method: (reqObj.method || 'GET').toLowerCase(),
-      headers,
-      httpsAgent,
-      httpAgent,
-      validateStatus: () => true,
-      timeout: options.timeoutMs || 20000,
-      transformResponse: [(data: any) => data],
-    };
-
-    if (!['get', 'head'].includes((reqObj.method || 'GET').toLowerCase()) && dataPayload !== undefined) {
-      axiosConfig.data = dataPayload;
-    }
-
-    const res = await axios(axiosConfig);
-    statusCode = res.status;
-    if (res.headers) {
-      Object.entries(res.headers).forEach(([k, v]) => {
-        resHeaders[k] = Array.isArray(v) ? v.join(', ') : String(v);
-      });
-    }
-    const rawResText = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+  if (!errMessage) {
     try {
-      resData = JSON.parse(rawResText);
-    } catch {
-      resData = rawResText;
+      const built = ['GET', 'HEAD'].includes(method) ? {} : buildBody(reqObj.bodyType || 'none', reqObj.body, vars);
+      dataPayload = built.display;
+      if (built.contentType && !hasHeader(headers, 'content-type')) headers['Content-Type'] = built.contentType;
+      const res = await sendHttp({
+        url: targetUrl,
+        method,
+        headers,
+        body: built.payload,
+        rejectUnauthorized: options.allowSelfSignedSsl === false,
+        timeoutMs: options.timeoutMs || 20000,
+      });
+      statusCode = res.status;
+      resHeaders = res.headers;
+      const text = res.body.toString('utf8');
+      try {
+        resData = JSON.parse(text);
+      } catch {
+        resData = text;
+      }
+    } catch (err: any) {
+      errMessage = err.message || 'Request network error';
+      errCode = err.code;
     }
-  } catch (err: any) {
-    errMessage = err.message || 'Request network error';
-    resData = { error: errMessage, code: err.code };
-    statusCode = 0;
   }
+  if (errMessage) resData = { error: errMessage, code: errCode };
 
   const responseTime = Date.now() - startTime;
 
@@ -457,7 +433,7 @@ export async function POST(req: Request) {
       baselineCustomizations = null,
       targetCustomizations = null,
       inMemoryTargetRequests = null,
-      allowSelfSignedSsl = true,
+      allowSelfSignedSsl = false,
       timeoutMs = 20000,
     } = await req.json();
 
@@ -833,10 +809,11 @@ export async function POST(req: Request) {
                 url: replaceVariables(matchReq.url, targetEnvVars),
                 baselineUrl: replaceVariables(baseReq.url, baseEnvVars),
                 targetCollection: targetCol.name,
-                baselineStatusCode: 200,
-                baselineStatus: 200,
-                targetStatusCode: isMatch ? 200 : 400,
-                targetStatus: isMatch ? 200 : 400,
+                // Nothing was sent in a static comparison, so there is no HTTP status to report.
+                baselineStatusCode: null,
+                baselineStatus: null,
+                targetStatusCode: null,
+                targetStatus: null,
                 responseTime: 0,
                 baselineResponseTime: 0,
                 baselineResponse: parsedBaseBody || { method: baseReq.method, url: baseReq.url },
@@ -891,7 +868,7 @@ export async function POST(req: Request) {
           runLive: isLiveExecution,
           matchRate,
         },
-        diffs: diffResults,
+        diffs: redact(diffResults),
       },
     });
 
@@ -914,8 +891,7 @@ export async function POST(req: Request) {
       success: true,
       comparisonRun,
     });
-  } catch (error: any) {
-    console.error('Comparator error:', error);
-    return NextResponse.json({ error: error.message || 'Comparison failed' }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error, 'Comparison failed');
   }
 }

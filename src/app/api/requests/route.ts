@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 import { parseCurlCommand } from '@/lib/curl-parser';
 
@@ -17,8 +18,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Request not found' }, { status: 404 });
     }
     return NextResponse.json(request);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
       preScript = '',
       postScript = '',
       assertions = [],
+      settings = {},
       order,
       curl,
     } = body;
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
         preScript: preScript || '',
         postScript: postScript || '',
         assertions,
+        settings,
         order: order ?? count + 1,
       },
     });
@@ -96,8 +99,8 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json(newRequest, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -118,6 +121,7 @@ export async function PUT(req: Request) {
       preScript,
       postScript,
       assertions,
+      settings,
       order,
       curl,
     } = body;
@@ -157,6 +161,7 @@ export async function PUT(req: Request) {
         ...(preScript !== undefined && { preScript }),
         ...(postScript !== undefined && { postScript }),
         ...(assertions !== undefined && { assertions }),
+        ...(settings !== undefined && { settings }),
         ...(order !== undefined && { order: Number(order) }),
       },
       include: { collection: true },
@@ -174,8 +179,8 @@ export async function PUT(req: Request) {
     }
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
@@ -209,7 +214,7 @@ export async function DELETE(req: Request) {
     }
 
     return NextResponse.json({ success: true, id });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }

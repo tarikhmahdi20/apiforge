@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
 
 function normalizePath(rawUrl: string): string {
@@ -366,8 +367,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ error: 'Invalid action specified' }, { status: 400 });
-  } catch (error: any) {
-    console.error('Error in sync-params route:', error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  } catch (error) {
+    return errorResponse(error, 'Internal Server Error');
   }
 }

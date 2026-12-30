@@ -126,9 +126,9 @@ export default function CurlMatcherPage() {
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <FileCode size={22} color="#818cf8" /> Ad-Hoc cURL Matcher &amp; Live Response Differ
+            <FileCode size={22} color="var(--accent)" /> Ad-Hoc cURL Matcher &amp; Live Response Differ
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Compare two raw cURL commands side-by-side — analyze flags/headers/payloads, execute both live in parallel, or save either cURL directly into a Collection
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function CurlMatcherPage() {
           </label>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Globe size={14} color="#38bdf8" />
+            <Globe size={14} color="var(--info)" />
             <select
               className="form-select"
               style={{ minWidth: '165px' }}
@@ -176,7 +176,7 @@ export default function CurlMatcherPage() {
       <div className="grid-cols-2">
         <div className="glass-card space-y-3">
           <div className="flex items-center justify-between">
-            <span style={{ fontSize: '13px', fontWeight: 800, color: '#38bdf8' }}>
+            <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--info)' }}>
               🏛️ cURL Command A (Baseline)
             </span>
             <button
@@ -184,7 +184,7 @@ export default function CurlMatcherPage() {
               onClick={() => handleSaveCurlToCollection(curlA, 'cURL A')}
               className="btn btn-secondary btn-sm"
             >
-              <Save size={12} color="#38bdf8" /> Save cURL A to Collection
+              <Save size={12} color="var(--info)" /> Save cURL A to Collection
             </button>
           </div>
           <CodeEditor
@@ -199,7 +199,7 @@ export default function CurlMatcherPage() {
 
         <div className="glass-card space-y-3">
           <div className="flex items-center justify-between">
-            <span style={{ fontSize: '13px', fontWeight: 800, color: '#34d399' }}>
+            <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--success)' }}>
               🚀 cURL Command B (Target)
             </span>
             <button
@@ -207,7 +207,7 @@ export default function CurlMatcherPage() {
               onClick={() => handleSaveCurlToCollection(curlB, 'cURL B')}
               className="btn btn-secondary btn-sm"
             >
-              <Save size={12} color="#34d399" /> Save cURL B to Collection
+              <Save size={12} color="var(--success)" /> Save cURL B to Collection
             </button>
           </div>
           <CodeEditor
@@ -280,7 +280,7 @@ export default function CurlMatcherPage() {
                   padding: '12px',
                   borderRadius: '8px',
                   background: 'rgba(16, 185, 129, 0.12)',
-                  color: '#34d399',
+                  color: 'var(--success)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -299,7 +299,7 @@ export default function CurlMatcherPage() {
                       borderRadius: '8px',
                       background: 'rgba(245, 158, 11, 0.1)',
                       border: '1px solid rgba(245, 158, 11, 0.25)',
-                      color: '#fcd34d',
+                      color: 'var(--warning)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',

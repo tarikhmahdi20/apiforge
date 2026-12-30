@@ -327,7 +327,7 @@ export default function CurlRequestEditorModal({
         <div
           style={{
             padding: '16px 22px',
-            borderBottom: '1px solid #1e293b',
+            borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -341,7 +341,7 @@ export default function CurlRequestEditorModal({
               <h2 style={{ fontSize: '15.5px', fontWeight: 800 }}>
                 {endpoint.id ? 'Edit Collection Endpoint & cURL' : 'Add Endpoint to Collection'}
               </h2>
-              <p style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+              <p style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
                 Edit raw cURL or structured parameters with live bidirectional sync &amp; save directly to PostgreSQL
               </p>
             </div>
@@ -349,7 +349,7 @@ export default function CurlRequestEditorModal({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button type="button" onClick={handleCopyCurl} className="btn btn-secondary btn-sm">
-              {copiedCurl ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
+              {copiedCurl ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
               {copiedCurl ? 'Copied cURL' : 'Copy cURL'}
             </button>
             <button type="button" onClick={onClose} className="btn btn-secondary btn-sm">
@@ -360,10 +360,10 @@ export default function CurlRequestEditorModal({
 
         {/* Metadata Row: Endpoint Name + Collection + Folder */}
         <div
-          className="p-3 sm:px-5 bg-slate-900/65 border-b border-slate-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5"
+          className="p-3 sm:px-5 bg-[color:var(--bg-inset)] border-b border-[color:var(--border-color)] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5"
         >
           <div className={collections.length > 0 ? 'sm:col-span-2' : ''}>
-            <label style={{ fontSize: '10px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+            <label style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Endpoint Name
             </label>
             <input
@@ -379,7 +379,7 @@ export default function CurlRequestEditorModal({
           {collections.length > 0 && (
             <>
               <div>
-                <label style={{ fontSize: '10px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                <label style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   Collection
                 </label>
                 <select
@@ -399,7 +399,7 @@ export default function CurlRequestEditorModal({
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: '10px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>
+                <label style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   Folder (Optional)
                 </label>
                 <select
@@ -422,7 +422,7 @@ export default function CurlRequestEditorModal({
 
         {/* Mode Switcher Tabs */}
         <div
-          className="p-2.5 sm:px-5 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap"
+          className="p-2.5 sm:px-5 border-b border-[color:var(--border-color)] flex items-center justify-between gap-2 flex-wrap"
         >
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
@@ -456,10 +456,10 @@ export default function CurlRequestEditorModal({
         <div style={{ padding: '18px 22px', overflowY: 'auto', flex: 1 }}>
           {activeTab === 'curl' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 Modify the cURL command directly (method <code>-X</code>, URL, query string, <code>--header</code>,{' '}
                 <code>-u</code> Basic Auth, or <code>--data-raw</code> JSON payload) and click{' '}
-                <strong style={{ color: '#e2e8f0' }}>Save Changes to Collection</strong>.
+                <strong style={{ color: 'var(--text-secondary)' }}>Save Changes to Collection</strong>.
               </div>
               <CodeEditor
                 value={curlText}
@@ -829,10 +829,10 @@ export default function CurlRequestEditorModal({
             <div
               style={{
                 marginTop: '16px',
-                border: '1px solid #334155',
+                border: '1px solid var(--border-color)',
                 borderRadius: '10px',
                 padding: '12px',
-                background: 'rgba(15, 23, 42, 0.7)',
+                background: 'var(--bg-inset)',
               }}
             >
               <div
@@ -854,7 +854,7 @@ export default function CurlRequestEditorModal({
                   >
                     HTTP {liveResponse.statusCode || 'ERR'}
                   </span>
-                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     {liveResponse.responseTime} ms
                   </span>
                 </div>
@@ -886,16 +886,16 @@ export default function CurlRequestEditorModal({
         <div
           style={{
             padding: '14px 22px',
-            borderTop: '1px solid #1e293b',
+            borderTop: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '10px',
             flexWrap: 'wrap',
-            background: 'rgba(15, 23, 42, 0.75)',
+            background: 'var(--bg-inset)',
           }}
         >
-          <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
             {endpoint.id ? (
               <span>Editing saved endpoint ID: <code>{endpoint.id.slice(0, 8)}...</code></span>
             ) : (

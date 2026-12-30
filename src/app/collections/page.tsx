@@ -606,10 +606,10 @@ function CollectionsStudioInner() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold flex items-center gap-2.5">
-            <FolderTree size={22} color="#818cf8" className="shrink-0" />
+            <FolderTree size={22} color="var(--accent)" className="shrink-0" />
             <span>API Collections &amp; Editable cURL Studio</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl">
+          <p className="text-xs sm:text-sm text-[color:var(--text-muted)] mt-1 max-w-3xl">
             Import Postman, OpenAPI/Swagger, or Multi-cURL collections — inspect, edit, test, and save endpoint cURLs directly to PostgreSQL
           </p>
         </div>
@@ -629,14 +629,14 @@ function CollectionsStudioInner() {
               className="btn btn-secondary text-xs sm:text-sm max-w-full"
               title="Append Postman, OpenAPI, or cURL endpoints into the currently selected collection"
             >
-              <CopyPlus size={14} color="#38bdf8" className="shrink-0" />
+              <CopyPlus size={14} color="var(--info)" className="shrink-0" />
               <span className="truncate">
                 Import into &ldquo;<span className="inline-block max-w-[120px] sm:max-w-[180px] truncate align-bottom">{selectedCollection.name}</span>&rdquo;
               </span>
             </button>
           )}
           <button type="button" onClick={openCreateCollectionModal} className="btn btn-secondary text-xs sm:text-sm">
-            <Plus size={14} color="#34d399" /> New Collection
+            <Plus size={14} color="var(--success)" /> New Collection
           </button>
         </div>
       </div>
@@ -655,7 +655,7 @@ function CollectionsStudioInner() {
             </div>
             <div className="flex flex-col gap-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase">
+                <label className="text-[11px] font-bold text-[color:var(--text-muted)] uppercase">
                   Collection Name
                 </label>
                 <input
@@ -666,7 +666,7 @@ function CollectionsStudioInner() {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase">
+                <label className="text-[11px] font-bold text-[color:var(--text-muted)] uppercase">
                   Description
                 </label>
                 <textarea
@@ -678,7 +678,7 @@ function CollectionsStudioInner() {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase">
+                <label className="text-[11px] font-bold text-[color:var(--text-muted)] uppercase">
                   Tags (comma-separated)
                 </label>
                 <input
@@ -737,9 +737,9 @@ function CollectionsStudioInner() {
         <div
           className="glass-card p-8 sm:p-12 text-center flex flex-col items-center gap-3"
         >
-          <FolderTree size={40} color="#6366f1" />
+          <FolderTree size={40} color="var(--primary)" />
           <h2 className="text-base sm:text-lg font-extrabold">No API Collections in This Workspace Yet</h2>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-lg">
+          <p className="text-xs sm:text-sm text-[color:var(--text-muted)] max-w-lg">
             Import an existing Postman v2.1 JSON, OpenAPI 3.0 YAML/JSON spec, or paste raw cURL commands — or create a fresh collection from scratch.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 mt-2">
@@ -770,13 +770,13 @@ function CollectionsStudioInner() {
                 style={{
                   cursor: 'pointer',
                   position: 'relative',
-                  border: isSelected ? '1px solid #6366f1' : undefined,
+                  border: isSelected ? '1px solid var(--primary)' : undefined,
                   boxShadow: isSelected ? '0 0 0 1px rgba(99, 102, 241, 0.35)' : undefined,
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <Folder size={18} color={isSelected ? '#818cf8' : '#64748b'} className="shrink-0" />
+                    <Folder size={18} color={isSelected ? 'var(--accent)' : 'var(--text-dim)'} className="shrink-0" />
                     <span
                       className="text-sm sm:text-[14.5px] font-extrabold truncate"
                       title={col.name}
@@ -833,7 +833,7 @@ function CollectionsStudioInner() {
                                 textAlign: 'left',
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#e2e8f0',
+                                color: 'var(--text-secondary)',
                                 padding: '7px 10px',
                                 borderRadius: '6px',
                                 fontSize: '11.5px',
@@ -861,19 +861,19 @@ function CollectionsStudioInner() {
 
                 {col.description && (
                   <p
-                    className="text-xs text-slate-400 mt-2 truncate"
+                    className="text-xs text-[color:var(--text-muted)] mt-2 truncate"
                     title={col.description}
                   >
                     {col.description}
                   </p>
                 )}
 
-                <div className="flex items-center justify-between flex-wrap gap-2 mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-400">
+                <div className="flex items-center justify-between flex-wrap gap-2 mt-3 pt-2.5 border-t border-[color:var(--border-color)] text-xs text-[color:var(--text-muted)]">
                   <span>
-                    <strong className="text-slate-200">{col.requests?.length || 0}</strong> Endpoints &bull;{' '}
-                    <strong className="text-slate-200">{col.folders?.length || 0}</strong> Folders
+                    <strong className="text-[color:var(--text-main)]">{col.requests?.length || 0}</strong> Endpoints &bull;{' '}
+                    <strong className="text-[color:var(--text-main)]">{col.folders?.length || 0}</strong> Folders
                   </span>
-                  <span className={`font-bold shrink-0 ${isSelected ? 'text-indigo-400' : 'text-slate-500'}`}>
+                  <span className={`font-bold shrink-0 ${isSelected ? 'text-[color:var(--accent)]' : 'text-[color:var(--text-dim)]'}`}>
                     {isSelected ? 'Viewing Studio ●' : 'Open →'}
                   </span>
                 </div>
@@ -885,16 +885,16 @@ function CollectionsStudioInner() {
 
       {/* Selected Collection Expanded Studio */}
       {selectedCollection && (
-        <div className="glass-card space-y-4 p-4 sm:p-6" style={{ border: '1px solid #334155' }}>
+        <div className="glass-card space-y-4 p-4 sm:p-6" style={{ border: '1px solid var(--border-color)' }}>
           {/* Studio Top Control Bar */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 pb-3.5 border-b border-slate-800">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 pb-3.5 border-b border-[color:var(--border-color)]">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-extrabold">{selectedCollection.name}</h2>
                 <span className="badge badge-get">{allRequests.length} Endpoints</span>
                 {folders.length > 0 && <span className="badge badge-post">{folders.length} Folders</span>}
               </div>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[color:var(--text-muted)] mt-1">
                 Click <strong>Edit cURL</strong> on any endpoint below to modify its raw cURL inline and save straight back to this collection, or open the <strong>Full Editor</strong>.
               </p>
             </div>
@@ -912,23 +912,23 @@ function CollectionsStudioInner() {
                 onClick={() => openImportModal(selectedCollection.id)}
                 className="btn btn-secondary btn-sm text-xs"
               >
-                <Upload size={13} color="#38bdf8" /> Append File / Spec
+                <Upload size={13} color="var(--info)" /> Append File / Spec
               </button>
               <button
                 type="button"
                 onClick={() => setShowFolderModal(true)}
                 className="btn btn-secondary btn-sm text-xs"
               >
-                <FolderPlus size={13} color="#fbbf24" /> + Folder
+                <FolderPlus size={13} color="var(--warning)" /> + Folder
               </button>
             </div>
           </div>
 
           {/* In-Page Execution Bar (Environment + Optional Token Override + Run All) */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-2.5 sm:p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-2.5 sm:p-3 rounded-xl bg-[color:var(--bg-inset)] border border-[color:var(--border-color)]">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
               <div className="flex items-center gap-2 shrink-0">
-                <Globe size={14} color="#38bdf8" className="shrink-0" />
+                <Globe size={14} color="var(--info)" className="shrink-0" />
                 <select
                   className="form-select w-full sm:w-auto text-xs py-1.5 px-2.5 sm:min-w-[170px]"
                   value={activeEnvironmentId || ''}
@@ -945,7 +945,7 @@ function CollectionsStudioInner() {
               </div>
 
               <div className="flex items-center gap-2 flex-1 min-w-0">
-                <Key size={14} color="#fbbf24" className="shrink-0" />
+                <Key size={14} color="var(--warning)" className="shrink-0" />
                 <input
                   type="text"
                   className="form-input font-mono text-xs py-1.5 px-2.5 w-full"
@@ -980,11 +980,11 @@ function CollectionsStudioInner() {
           {runSummary && (
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
               <div className="flex items-center gap-2.5 sm:gap-4 flex-wrap">
-                <strong className="text-slate-200">Run Summary:</strong>
+                <strong className="text-[color:var(--text-main)]">Run Summary:</strong>
                 <span className="text-emerald-400 font-bold">{runSummary.passed} Passed</span>
                 <span className="text-red-400 font-bold">{runSummary.failed} Failed</span>
-                <span className="text-slate-300">Pass Rate: <strong className="text-slate-100">{runSummary.rate}%</strong></span>
-                <span className="text-slate-300">Duration: <strong className="text-slate-100">{runSummary.durationMs}ms</strong></span>
+                <span className="text-[color:var(--text-secondary)]">Pass Rate: <strong className="text-[color:var(--text-main)]">{runSummary.rate}%</strong></span>
+                <span className="text-[color:var(--text-secondary)]">Duration: <strong className="text-[color:var(--text-main)]">{runSummary.durationMs}ms</strong></span>
               </div>
               {runSummary.runId && (
                 <Link
@@ -1031,7 +1031,7 @@ function CollectionsStudioInner() {
                       type="button"
                       onClick={() => handleDeleteFolder(folder)}
                       title={`Delete folder ${folder.name}`}
-                      className="p-1 text-slate-500 hover:text-red-400 transition-colors"
+                      className="p-1 text-[color:var(--text-dim)] hover:text-red-400 transition-colors"
                     >
                       <X size={12} />
                     </button>
@@ -1044,10 +1044,11 @@ function CollectionsStudioInner() {
           {/* Search + HTTP Method Filter */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <div className="relative flex-1 min-w-0">
-              <Search size={14} className="absolute left-3 top-3 text-slate-500" />
+              <Search size={14} className="absolute left-3 top-3 text-[color:var(--text-dim)]" />
               <input
                 type="text"
-                className="form-input pl-9 text-xs sm:text-sm w-full"
+                className="form-input text-xs sm:text-sm w-full"
+                style={{ paddingLeft: 34 }}
                 placeholder="Search endpoints by name, URL path, or method..."
                 value={endpointSearchQuery}
                 onChange={(e) => setEndpointSearchQuery(e.target.value)}
@@ -1072,7 +1073,7 @@ function CollectionsStudioInner() {
 
           {/* Endpoints List */}
           {filteredRequests.length === 0 ? (
-            <div className="p-8 sm:p-12 text-center rounded-xl border border-dashed border-slate-700 text-slate-400">
+            <div className="p-8 sm:p-12 text-center rounded-xl border border-dashed border-[color:var(--border-color)] text-[color:var(--text-muted)]">
               <p className="font-bold text-sm sm:text-base">No matching endpoints in this view</p>
               <div className="flex flex-wrap justify-center gap-2 mt-3">
                 <button type="button" onClick={() => openAddEndpointModal('curl')} className="btn btn-primary btn-sm text-xs">
@@ -1103,12 +1104,12 @@ function CollectionsStudioInner() {
                 return (
                   <div
                     key={req.id}
-                    className={`p-3 sm:p-4 rounded-xl bg-slate-900/90 border flex flex-col gap-2.5 max-w-full overflow-hidden transition-all ${
+                    className={`p-3 sm:p-4 rounded-xl bg-[color:var(--bg-inset)] border flex flex-col gap-2.5 max-w-full overflow-hidden transition-all ${
                       isCurlOpen
                         ? 'border-indigo-500 ring-1 ring-indigo-500/30'
                         : isResultOpen
                         ? 'border-sky-500 ring-1 ring-sky-500/20'
-                        : 'border-slate-800'
+                        : 'border-[color:var(--border-color)]'
                     }`}
                   >
                     {/* Main Endpoint Row */}
@@ -1118,12 +1119,12 @@ function CollectionsStudioInner() {
                           {req.method}
                         </span>
                         {folderName && (
-                          <span className="text-[10.5px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">
+                          <span className="text-[10.5px] px-2 py-0.5 rounded bg-[color:var(--bg-hover)] text-[color:var(--text-muted)] shrink-0">
                             📁 {folderName}
                           </span>
                         )}
-                        <span className="font-bold text-xs sm:text-sm text-slate-100">{req.name}</span>
-                        <span className="font-mono text-xs text-slate-400 break-all">
+                        <span className="font-bold text-xs sm:text-sm text-[color:var(--text-main)]">{req.name}</span>
+                        <span className="font-mono text-xs text-[color:var(--text-muted)] break-all">
                           {req.url}
                         </span>
                       </div>
@@ -1159,7 +1160,7 @@ function CollectionsStudioInner() {
                           className="btn btn-secondary btn-sm text-xs"
                           title="Open Full Bidirectional Request & cURL Editor Modal"
                         >
-                          <Sliders size={12} color="#a5b4fc" /> Builder
+                          <Sliders size={12} color="var(--accent)" /> Builder
                         </button>
 
                         {/* 3. Live Run */}
@@ -1193,7 +1194,7 @@ function CollectionsStudioInner() {
                           style={{ textDecoration: 'none' }}
                           title="Open in Single API Tester Studio"
                         >
-                          <Send size={11} color="#38bdf8" /> Tester
+                          <Send size={11} color="var(--info)" /> Tester
                         </Link>
 
                         {/* 5. Clone & Delete */}
@@ -1218,10 +1219,10 @@ function CollectionsStudioInner() {
 
                     {/* INLINE EDITABLE CURL PANEL (User's Core Requested Feature!) */}
                     {isCurlOpen && (
-                      <div className="p-3 sm:p-4 rounded-xl bg-[#060a12] border border-indigo-500/35 flex flex-col gap-2.5 max-w-full overflow-hidden">
+                      <div className="p-3 sm:p-4 rounded-xl bg-[color:var(--code-bg)] border border-indigo-500/35 flex flex-col gap-2.5 max-w-full overflow-hidden">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-extrabold text-indigo-300">
+                            <span className="text-xs font-extrabold text-[color:var(--accent)]">
                               ⚡ Editable Collection cURL
                             </span>
                             {isCurlDirty && (
@@ -1238,7 +1239,7 @@ function CollectionsStudioInner() {
                               className="btn btn-secondary btn-sm text-xs"
                             >
                               {copiedId === `curl_${req.id}` ? (
-                                <Check size={12} color="#10b981" />
+                                <Check size={12} color="var(--success)" />
                               ) : (
                                 <Copy size={12} />
                               )}
@@ -1303,15 +1304,15 @@ function CollectionsStudioInner() {
 
                     {/* EXPANDABLE LIVE EXECUTION RESULT PANEL */}
                     {isResultOpen && result && (
-                      <div className="p-3 sm:p-4 rounded-lg bg-slate-950 border border-slate-800 flex flex-col gap-2.5 max-w-full overflow-hidden">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2 text-xs">
+                      <div className="p-3 sm:p-4 rounded-lg bg-[color:var(--code-bg)] border border-[color:var(--border-color)] flex flex-col gap-2.5 max-w-full overflow-hidden">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[color:var(--border-color)] pb-2 text-xs">
                           <div className="min-w-0 break-all flex-1">
-                            <strong className="text-slate-400">Executed URL: </strong>
+                            <strong className="text-[color:var(--text-muted)]">Executed URL: </strong>
                             <code className="text-sky-400 break-all">{result.url || req.url}</code>
                           </div>
                           <div className="flex items-center gap-3 shrink-0">
                             <span>
-                              HTTP: <strong className="text-slate-200">{result.statusCode}</strong>
+                              HTTP: <strong className="text-[color:var(--text-main)]">{result.statusCode}</strong>
                             </span>
                             <span>
                               Latency: <strong className="text-amber-400">{result.responseTime}ms</strong>
@@ -1383,7 +1384,7 @@ function CollectionsStudioInner() {
 
 export default function CollectionsPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '32px', color: '#94a3b8' }}>Loading Collections Studio...</div>}>
+    <Suspense fallback={<div style={{ padding: '32px', color: 'var(--text-muted)' }}>Loading Collections Studio...</div>}>
       <CollectionsStudioInner />
     </Suspense>
   );

@@ -318,15 +318,15 @@ export default function ApiDocumentationPage() {
             style={{
               fontSize: '22px',
               fontWeight: 800,
-              color: 'white',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
             }}
           >
-            <BookOpen size={22} color="#818cf8" /> Interactive API Documentation &amp; OpenAPI Hub
+            <BookOpen size={22} color="var(--accent)" /> Interactive API Documentation &amp; OpenAPI Hub
           </h1>
-          <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '2px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
             Live-generated endpoint reference grouped by folders, multi-language SDK snippets, and one-click OpenAPI 3.0 &amp; HTML exports
           </p>
         </div>
@@ -382,7 +382,7 @@ export default function ApiDocumentationPage() {
           <div style={{ position: 'relative', flex: 1, minWidth: '200px', maxWidth: '340px' }}>
             <Search
               size={14}
-              color="#64748b"
+              color="var(--text-dim)"
               style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}
             />
             <input
@@ -403,7 +403,7 @@ export default function ApiDocumentationPage() {
               alignItems: 'center',
               gap: '6px',
               fontSize: '12px',
-              color: '#cbd5e1',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
             }}
           >
@@ -411,18 +411,18 @@ export default function ApiDocumentationPage() {
               type="checkbox"
               checked={resolveVars}
               onChange={(e) => setResolveVars(e.target.checked)}
-              style={{ accentColor: '#6366f1' }}
+              style={{ accentColor: 'var(--primary)' }}
             />
-            <Eye size={13} color="#818cf8" /> Resolve Active Env <code>{'{{vars}}'}</code>
+            <Eye size={13} color="var(--accent)" /> Resolve Active Env <code>{'{{vars}}'}</code>
           </label>
 
           <div
             style={{
               display: 'flex',
-              background: '#090d16',
+              background: 'var(--code-bg)',
               borderRadius: '8px',
               padding: '3px',
-              border: '1px solid #1e293b',
+              border: '1px solid var(--border-color)',
             }}
           >
             {(['curl', 'fetch', 'python'] as const).map((lang) => (
@@ -437,8 +437,8 @@ export default function ApiDocumentationPage() {
                   borderRadius: '6px',
                   border: 'none',
                   cursor: 'pointer',
-                  background: snippetLang === lang ? '#6366f1' : 'transparent',
-                  color: snippetLang === lang ? 'white' : '#94a3b8',
+                  background: snippetLang === lang ? 'var(--primary)' : 'transparent',
+                  color: snippetLang === lang ? 'white' : 'var(--text-muted)',
                 }}
               >
                 {lang === 'curl' ? 'cURL' : lang === 'fetch' ? 'JS Fetch' : 'Python'}
@@ -451,11 +451,11 @@ export default function ApiDocumentationPage() {
       {/* Empty State */}
       {visibleCollections.length === 0 ? (
         <div className="glass-card" style={{ padding: '48px 24px', textAlign: 'center' }}>
-          <BookOpen size={36} color="#475569" style={{ margin: '0 auto 12px' }} />
-          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'white', marginBottom: '6px' }}>
+          <BookOpen size={36} color="var(--text-dim)" style={{ margin: '0 auto 12px' }} />
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
             No API Endpoints Found
           </h3>
-          <p style={{ fontSize: '12.5px', color: '#94a3b8', marginBottom: '16px' }}>
+          <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginBottom: '16px' }}>
             Import a Postman, OpenAPI/Swagger, or cURL collection to auto-generate interactive documentation.
           </p>
           <button
@@ -492,7 +492,7 @@ export default function ApiDocumentationPage() {
               <div key={col.id} className="glass-card" style={{ padding: '24px' }}>
                 <div
                   style={{
-                    borderBottom: '1px solid #1e293b',
+                    borderBottom: '1px solid var(--border-color)',
                     paddingBottom: '14px',
                     marginBottom: '18px',
                     display: 'flex',
@@ -503,14 +503,14 @@ export default function ApiDocumentationPage() {
                   }}
                 >
                   <div>
-                    <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'white' }}>{col.name}</h2>
+                    <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-main)' }}>{col.name}</h2>
                     {col.description && (
-                      <p style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '4px' }}>
+                      <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
                         {col.description}
                       </p>
                     )}
                   </div>
-                  <span style={{ fontSize: '11.5px', color: '#818cf8', fontWeight: 700 }}>
+                  <span style={{ fontSize: '11.5px', color: 'var(--accent)', fontWeight: 700 }}>
                     {requests.length} endpoint{requests.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -526,10 +526,10 @@ export default function ApiDocumentationPage() {
                             gap: '8px',
                             fontSize: '13px',
                             fontWeight: 700,
-                            color: '#cbd5e1',
+                            color: 'var(--text-secondary)',
                           }}
                         >
-                          <Folder size={15} color="#fbbf24" /> {sec.title} ({sec.items.length})
+                          <Folder size={15} color="var(--warning)" /> {sec.title} ({sec.items.length})
                         </div>
                       )}
 
@@ -572,10 +572,10 @@ export default function ApiDocumentationPage() {
                           <div
                             key={req.id}
                             style={{
-                              background: '#0b0f19',
+                              background: 'var(--code-bg)',
                               padding: '16px',
                               borderRadius: '12px',
-                              border: '1px solid #334155',
+                              border: '1px solid var(--border-color)',
                               display: 'flex',
                               flexDirection: 'column',
                               gap: '12px',
@@ -593,7 +593,7 @@ export default function ApiDocumentationPage() {
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                                 <span className={`badge ${badgeClass}`}>{methodUpper}</span>
-                                <span style={{ fontWeight: 700, fontSize: '14px', color: 'white' }}>
+                                <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-main)' }}>
                                   {req.name}
                                 </span>
                                 {req.auth?.type && req.auth.type !== 'none' && (
@@ -603,7 +603,7 @@ export default function ApiDocumentationPage() {
                                       padding: '2px 7px',
                                       borderRadius: '6px',
                                       background: 'rgba(168, 85, 247, 0.16)',
-                                      color: '#c084fc',
+                                      color: 'var(--purple)',
                                       fontWeight: 700,
                                     }}
                                   >
@@ -613,7 +613,7 @@ export default function ApiDocumentationPage() {
                               </div>
 
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <code style={{ fontSize: '12px', color: '#818cf8', wordBreak: 'break-all' }}>
+                                <code style={{ fontSize: '12px', color: 'var(--accent)', wordBreak: 'break-all' }}>
                                   {displayUrl}
                                 </code>
                                 <Link
@@ -640,8 +640,8 @@ export default function ApiDocumentationPage() {
                                 {activeParams.length > 0 && (
                                   <div
                                     style={{
-                                      background: '#090d16',
-                                      border: '1px solid #1e293b',
+                                      background: 'var(--code-bg)',
+                                      border: '1px solid var(--border-color)',
                                       borderRadius: '8px',
                                       padding: '10px',
                                     }}
@@ -650,7 +650,7 @@ export default function ApiDocumentationPage() {
                                       style={{
                                         fontSize: '11px',
                                         fontWeight: 700,
-                                        color: '#94a3b8',
+                                        color: 'var(--text-muted)',
                                         marginBottom: '6px',
                                       }}
                                     >
@@ -666,11 +666,11 @@ export default function ApiDocumentationPage() {
                                           fontSize: '11px',
                                           padding: '2px 0',
                                           borderBottom:
-                                            idx < activeParams.length - 1 ? '1px solid #1e293b' : 'none',
+                                            idx < activeParams.length - 1 ? '1px solid var(--border-color)' : 'none',
                                         }}
                                       >
-                                        <span style={{ color: '#38bdf8' }}>{p.key}</span>
-                                        <span style={{ color: '#cbd5e1' }}>
+                                        <span style={{ color: 'var(--info)' }}>{p.key}</span>
+                                        <span style={{ color: 'var(--text-secondary)' }}>
                                           {resolveVars
                                             ? replaceVariables(String(p.value ?? ''), activeVars)
                                             : String(p.value ?? '')}
@@ -683,8 +683,8 @@ export default function ApiDocumentationPage() {
                                 {activeHeaders.length > 0 && (
                                   <div
                                     style={{
-                                      background: '#090d16',
-                                      border: '1px solid #1e293b',
+                                      background: 'var(--code-bg)',
+                                      border: '1px solid var(--border-color)',
                                       borderRadius: '8px',
                                       padding: '10px',
                                     }}
@@ -693,7 +693,7 @@ export default function ApiDocumentationPage() {
                                       style={{
                                         fontSize: '11px',
                                         fontWeight: 700,
-                                        color: '#94a3b8',
+                                        color: 'var(--text-muted)',
                                         marginBottom: '6px',
                                       }}
                                     >
@@ -710,13 +710,13 @@ export default function ApiDocumentationPage() {
                                           fontSize: '11px',
                                           padding: '2px 0',
                                           borderBottom:
-                                            idx < activeHeaders.length - 1 ? '1px solid #1e293b' : 'none',
+                                            idx < activeHeaders.length - 1 ? '1px solid var(--border-color)' : 'none',
                                         }}
                                       >
-                                        <span style={{ color: '#a5b4fc' }}>{h.key}</span>
+                                        <span style={{ color: 'var(--accent)' }}>{h.key}</span>
                                         <span
                                           style={{
-                                            color: '#cbd5e1',
+                                            color: 'var(--text-secondary)',
                                             overflow: 'hidden',
                                             textOverflow: 'ellipsis',
                                             whiteSpace: 'nowrap',
@@ -736,8 +736,8 @@ export default function ApiDocumentationPage() {
                             {req.body && req.bodyType !== 'none' && (
                               <div
                                 style={{
-                                  background: '#090d16',
-                                  border: '1px solid #1e293b',
+                                  background: 'var(--code-bg)',
+                                  border: '1px solid var(--border-color)',
                                   borderRadius: '8px',
                                   padding: '10px 12px',
                                 }}
@@ -746,7 +746,7 @@ export default function ApiDocumentationPage() {
                                   style={{
                                     fontSize: '11px',
                                     fontWeight: 700,
-                                    color: '#94a3b8',
+                                    color: 'var(--text-muted)',
                                     marginBottom: '4px',
                                   }}
                                 >
@@ -756,7 +756,7 @@ export default function ApiDocumentationPage() {
                                   className="font-mono"
                                   style={{
                                     fontSize: '11.5px',
-                                    color: '#e2e8f0',
+                                    color: 'var(--text-secondary)',
                                     margin: 0,
                                     whiteSpace: 'pre-wrap',
                                     wordBreak: 'break-word',
@@ -772,10 +772,10 @@ export default function ApiDocumentationPage() {
                             {/* Code Snippet Block */}
                             <div
                               style={{
-                                background: 'rgba(15, 23, 42, 0.75)',
+                                background: 'var(--bg-inset)',
                                 padding: '10px 14px',
                                 borderRadius: '8px',
-                                border: '1px solid #1e293b',
+                                border: '1px solid var(--border-color)',
                                 position: 'relative',
                               }}
                             >
@@ -792,7 +792,7 @@ export default function ApiDocumentationPage() {
                                     fontSize: '10.5px',
                                     fontWeight: 700,
                                     textTransform: 'uppercase',
-                                    color: '#64748b',
+                                    color: 'var(--text-dim)',
                                   }}
                                 >
                                   {snippetLang === 'curl'
@@ -807,7 +807,7 @@ export default function ApiDocumentationPage() {
                                   style={{
                                     background: 'transparent',
                                     border: 'none',
-                                    color: copiedId === req.id ? '#34d399' : '#94a3b8',
+                                    color: copiedId === req.id ? 'var(--success)' : 'var(--text-muted)',
                                     cursor: 'pointer',
                                     display: 'flex',
                                     alignItems: 'center',
@@ -825,7 +825,7 @@ export default function ApiDocumentationPage() {
                                 style={{
                                   margin: 0,
                                   fontSize: '11.5px',
-                                  color: '#34d399',
+                                  color: 'var(--success)',
                                   whiteSpace: 'pre-wrap',
                                   wordBreak: 'break-all',
                                   lineHeight: 1.5,
