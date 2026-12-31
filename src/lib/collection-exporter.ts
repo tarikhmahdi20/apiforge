@@ -2,6 +2,7 @@ import yaml from 'js-yaml';
 import { advancedAuthToPostman } from './importers';
 import { buildCurlFromRequest } from './curl-parser';
 import { effectiveAuth } from './inheritance';
+import { publicRequest } from './security/public-docs';
 
 export interface ExportableRequest {
   id?: string;
@@ -247,7 +248,7 @@ export function exportToOpenApi30(
 ): string {
   const folders = collection.folders || [];
   const folderMap = new Map(folders.map((f) => [f.id, f.name]));
-  const requests = collection.requests || [];
+  const requests = (collection.requests || []).map((r) => publicRequest(r));
 
   const serversSet = new Set<string>();
   const paths: Record<string, Record<string, any>> = {};

@@ -1,4 +1,5 @@
 // Drives the real UI in an installed Chrome or Edge.
+import { readFile } from 'node:fs/promises';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app, call, newWorkspace, target } from '../integration/helpers';
@@ -95,6 +96,31 @@ it('asks before a state-changing run in production', async () => {
   await page.getByRole('button', { name: 'Run against production' }).click();
   await page.getByText('1/1 steps passed (100%)').waitFor();
   await page.getByLabel('Environment', { exact: true }).selectOption('');
+});
+
+it('keeps secrets out of the documentation page and its HTML export', async () => {
+  const ws = await newWorkspace(`Docs ${Date.now()}`);
+  const env = (await call('POST', '/api/environments', { workspaceId: ws, name: 'Docs env', variables: [{ key: 'baseUrl', value: target }, { key: 'token', value: 'docs-env-secret', isSecret: true }] })).json;
+  const col = (await call('POST', '/api/collections', { workspaceId: ws, name: 'Docs' })).json;
+  await call('POST', '/api/requests', { collectionId: col.id, name: 'a', url: '{{baseUrl}}/a', auth: { type: 'bearer', token: '{{token}}' } });
+  await call('POST', '/api/requests', { collectionId: col.id, name: 'b', url: '{{baseUrl}}/b', auth: { type: 'bearer', token: 'docs-literal-secret' } });
+  const { ctx, p } = await open();
+  await p.getByLabel('Workspace', { exact: true }).selectOption(ws);
+  await p.goto(`${app}/api-documentation`);
+  await p.getByLabel('Environment', { exact: true }).selectOption(env.id);
+  await p.getByText(`${target}/a`).first().waitFor();
+  for (const lang of ['cURL', 'JS Fetch', 'Python']) {
+    await p.getByRole('button', { name: lang, exact: true }).click();
+    const text = await p.locator('body').innerText();
+    expect(text).toContain('Bearer {{token}}');
+    expect(text).toContain('Bearer <token>');
+    expect(text).not.toMatch(/docs-env-secret|docs-literal-secret/);
+  }
+  const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export HTML Docs' }).click()]);
+  const html = await readFile(await download.path(), 'utf8');
+  expect(html).toContain(`${target}/a`);
+  expect(html).not.toMatch(/docs-env-secret|docs-literal-secret/);
+  await ctx.close();
 });
 
 it('runs a load test and stores it', async () => {

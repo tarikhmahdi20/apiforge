@@ -3,7 +3,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-15.5.x-black.svg?style=flat&logo=next.js)](https://nextjs.org/)
 [![Prisma ORM](https://img.shields.io/badge/Prisma-6.x-blue.svg?style=flat&logo=prisma)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-336791.svg?style=flat&logo=postgresql)](https://www.postgresql.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **APIForge** is an advanced enterprise-grade platform for automated API testing, regression comparison, token-chaining collection execution, mock server management, and executive difference analysis reporting built with **Next.js 15 (App Router)**, **PostgreSQL**, and **Prisma ORM**.
 
@@ -311,4 +311,4 @@ It cannot confirm runs that change a production environment, and it does not rec
 ---
 
 ## 📄 License
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).

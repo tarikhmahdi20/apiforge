@@ -116,6 +116,25 @@ describe('runner', () => {
     expect(run).toMatchObject({ status: 'FAILED', passedTests: 2, failedTests: 1 });
     expect(JSON.stringify(run)).not.toContain('secret-token-value-123456');
   });
+  it('uses secrets in requests but never streams, returns or stores them', async () => {
+    const env = (await call('POST', '/api/environments', { workspaceId, name: 'Vault', variables: [{ key: 'sid', value: 'flagged-value-1', isSecret: true }, { key: 'region', value: 'eu-1' }] })).json;
+    const col = (await call('POST', '/api/collections', { workspaceId, name: 'Vault' })).json;
+    await call('POST', '/api/requests', { collectionId: col.id, name: 'login', url: `${target}/login`, order: 1, postScript: 'pm.environment.set("adminToken", pm.response.json().access_token);' });
+    await call('POST', '/api/requests', {
+      collectionId: col.id, name: 'me', url: `${target}/me?s={{sid}}`, order: 2, auth: { type: 'bearer', token: '{{adminToken}}' }, assertions: [{ type: 'status', operator: 'equals', expected: '200' }],
+    });
+    const body = { workspaceId, collectionId: col.id, environmentId: env.id };
+    const [streamed, direct] = await Promise.all([sse('/api/runner/stream', body), call('POST', '/api/runner', body)]);
+    const done = streamed.events.find((e) => e.event === 'done')!.data;
+    // Passing proves that the real token was sent.
+    for (const r of [done, direct.json]) {
+      expect(r.testRun).toMatchObject({ passedTests: 2, failedTests: 0 });
+      expect(r.vault).toMatchObject({ adminToken: '[REDACTED]', sid: '[REDACTED]', region: 'eu-1' });
+    }
+    expect(streamed.events.filter((e) => e.event === 'step_result')).toHaveLength(2);
+    const stored = await db.testRun.findMany({ where: { collectionId: col.id }, include: { results: true } });
+    for (const seen of [streamed.events, direct.json, stored]) expect(JSON.stringify(seen)).not.toMatch(/secret-token-value-123456|flagged-value-1/);
+  });
   it('runs a data-driven suite selected by id only', async () => {
     const col = (await call('POST', '/api/collections', { workspaceId, name: 'Data' })).json;
     const r = (await call('POST', '/api/requests', { collectionId: col.id, name: 'row', url: `${target}/users/{{id}}` })).json;

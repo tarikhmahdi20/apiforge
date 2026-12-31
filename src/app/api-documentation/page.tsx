@@ -19,6 +19,7 @@ import { useToast } from '@/components/ToastProvider';
 import { downloadFile } from '@/lib/report-downloader';
 import { exportToOpenApi30 } from '@/lib/collection-exporter';
 import { buildCurlFromRequest } from '@/lib/curl-parser';
+import { publicRequest, splitVariables } from '@/lib/security/public-docs';
 import { replaceVariables } from '@/lib/variable-replacer';
 
 function escapeHtml(str: string): string {
@@ -122,14 +123,14 @@ export default function ApiDocumentationPage() {
   const {
     activeWorkspaceId,
     collectionsRefreshTick,
-    getActiveVariablesMap,
+    getActiveEnvironment,
     openImportModal,
     environments,
     activeEnvironmentId,
   } = useAppStore();
   const { toast } = useToast();
 
-  const [collections, setCollections] = useState<any[]>([]);
+  const [savedCollections, setSavedCollections] = useState<any[]>([]);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [snippetLang, setSnippetLang] = useState<'curl' | 'fetch' | 'python'>('curl');
@@ -141,16 +142,21 @@ export default function ApiDocumentationPage() {
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
-          setCollections(data);
+          setSavedCollections(data);
         }
       })
       .catch(() => {});
   }, [activeWorkspaceId, collectionsRefreshTick]);
 
-  const activeVars = useMemo(
-    () => getActiveVariablesMap(),
+  // Documentation is made to be shared: nothing below ever sees a secret value.
+  const { variables: activeVars, secrets } = useMemo(
+    () => splitVariables(getActiveEnvironment()?.variables),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [environments, activeEnvironmentId, getActiveVariablesMap]
+    [environments, activeEnvironmentId, getActiveEnvironment]
+  );
+  const collections = useMemo(
+    () => savedCollections.map((c) => ({ ...c, requests: (c.requests || []).map((r: any) => publicRequest(r, secrets)) })),
+    [savedCollections, secrets]
   );
 
   const visibleCollections = useMemo(() => {
@@ -398,6 +404,7 @@ export default function ApiDocumentationPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <label
+            title="Secret variables are never filled in: they stay as {{name}} here and in exports"
             style={{
               display: 'flex',
               alignItems: 'center',

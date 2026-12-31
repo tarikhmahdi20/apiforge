@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { dispatchHttpRequest, loadEnvironment } from './http-dispatcher';
 import { RunError } from './errors';
-import { redact } from './security/redaction';
+import { maskVariables, redact, redactText, secretVariableValues } from './security/redaction';
 import { validateResponse } from './testing/openapi';
 import { CookieJar } from './http/cookie-jar';
 import { effectiveAuth, outerScripts, type InheritanceSource } from './inheritance';
@@ -131,6 +131,11 @@ export async function executeRun(
   const tokenVars = masterToken ? Object.fromEntries(TOKEN_KEYS.map((k) => [k, masterToken])) : {};
   let vars: Record<string, string> = { ...environment?.variables, ...options.initialVariables, ...tokenVars };
 
+  // Requests use the real values; everything that is streamed, returned or stored is masked with these.
+  const secretKeys = environment?.secretKeys ?? [];
+  const secretSet = new Set([...(environment?.secretValues ?? []), masterToken, ...secretVariableValues(vars, secretKeys)].filter(Boolean));
+  const secrets = () => [...secretSet];
+
   const jar = options.keepCookies === false ? undefined : new CookieJar();
   const results: any[] = [];
   const vaultHistory: any[] = [];
@@ -150,7 +155,7 @@ export async function executeRun(
       requestData: { deletedRequestId: id }, responseData: {}, assertions: [], error: `Request ${id} no longer exists. Remove it from the suite or add its replacement.`, capturedVariables: {},
     };
     results.push(result);
-    emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result, vault: vars });
+    emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result: redact(result, secrets()), vault: maskVariables(vars, secrets(), secretKeys) });
   }
   if (missingIds.length && options.stopOnFailure) halted = true;
 
@@ -165,7 +170,7 @@ export async function executeRun(
       step++;
       const label = iterations > 1 ? `[Iter ${iteration + 1}] ${saved.name}` : saved.name;
       const folderName = saved.folder?.name || 'Ungrouped';
-      emit('step_start', { stepNumber: step, totalPlannedSteps: totalSteps, iteration: iteration + 1, requestName: label, method: saved.method, url: saved.url });
+      emit('step_start', { stepNumber: step, totalPlannedSteps: totalSteps, iteration: iteration + 1, requestName: label, method: saved.method, url: redactText(saved.url, secrets()) });
 
       if (environment?.isProduction && options.blockDestructive && saved.method === 'DELETE') {
         skippedCount++;
@@ -174,7 +179,7 @@ export async function executeRun(
           responseSize: 0, status: 'SKIPPED', requestData: { folder: folderName }, responseData: {}, assertions: [], error: 'Skipped: DELETE is blocked in production', capturedVariables: {},
         };
         results.push(skipped);
-        emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result: skipped, vault: vars });
+        emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result: redact(skipped, secrets()), vault: maskVariables(vars, secrets(), secretKeys) });
         continue;
       }
 
@@ -240,6 +245,7 @@ export async function executeRun(
         }
       }
       vars = { ...next, ...tokenVars };
+      secretVariableValues({ ...row, ...out.updatedVariables }, secretKeys).forEach((v) => secretSet.add(v));
 
       if (Object.keys(out.capturedVariables).length > 0) vaultHistory.push({ stepName: label, captured: out.capturedVariables });
       if (out.passed) passedCount++;
@@ -262,7 +268,7 @@ export async function executeRun(
         capturedVariables: out.capturedVariables,
       };
       results.push(result);
-      emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result, vault: vars });
+      emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result: redact(result, secrets()), vault: maskVariables(vars, secrets(), secretKeys) });
 
       if (options.stopOnFailure && !out.passed) {
         halted = true;
@@ -276,8 +282,8 @@ export async function executeRun(
   const durationMs = Date.now() - startedAt;
   const aborted = signal?.aborted ?? false;
   const title = suite?.name || requests[0].collection?.name || requests[0].name;
-  // Everything below is stored, so credentials are masked first.
-  const secrets = [...(environment?.secretValues ?? []), masterToken].filter(Boolean);
+  const vault = maskVariables(vars, secrets(), secretKeys);
+  const history = redact(vaultHistory, secrets());
 
   const testRun = await prisma.testRun.create({
     data: {
@@ -295,12 +301,9 @@ export async function executeRun(
       skippedTests: skippedCount,
       passRate,
       durationMs,
-      summary: redact(
-        { iterations, dataDriven: dataset.length > 0, passedCount, failedCount, skippedCount, totalDuration: durationMs, aborted, activeVariables: vars, vaultHistory },
-        secrets
-      ),
+      summary: { iterations, dataDriven: dataset.length > 0, passedCount, failedCount, skippedCount, totalDuration: durationMs, aborted, activeVariables: vault, vaultHistory: history },
       results: {
-        create: results.map(({ folderName: _f, capturedVariables: _c, ...r }) => redact(r, secrets)),
+        create: results.map(({ folderName: _f, capturedVariables: _c, ...r }) => redact(r, secrets())),
       },
     },
     include: { results: true },
@@ -313,5 +316,5 @@ export async function executeRun(
       details: { testRunId: testRun.id, totalTests: results.length, passedCount, failedCount, skippedCount, durationMs },
     },
   });
-  return { testRun, vault: vars, vaultHistory };
+  return { testRun, vault, vaultHistory: history };
 }

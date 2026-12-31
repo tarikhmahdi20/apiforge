@@ -86,6 +86,8 @@ export interface LoadedEnvironment {
   isProduction: boolean;
   variables: Record<string, string>;
   secretValues: string[];
+  /** Names marked secret, including ones without a value yet. */
+  secretKeys: string[];
 }
 
 export async function loadEnvironment(environmentId?: string | null): Promise<LoadedEnvironment | null> {
@@ -99,6 +101,7 @@ export async function loadEnvironment(environmentId?: string | null): Promise<Lo
     isProduction: env.isProduction,
     variables: Object.fromEntries(enabled.map((v) => [v.key, v.value ?? ''])),
     secretValues: enabled.filter((v) => v.isSecret && v.value).map((v) => v.value),
+    secretKeys: enabled.filter((v) => v.isSecret).map((v) => v.key),
   };
 }
 
