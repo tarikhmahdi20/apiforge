@@ -1,0 +1,32 @@
+# POSTGRES_PASSWORD=... docker compose up -d --build
+# The volumes hold your data and the encryption key. "docker compose down -v" deletes both.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: apiforge
+      POSTGRES_DB: apiforge_db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD, letters and digits only}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U apiforge -d apiforge_db]
+      interval: 5s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://apiforge:${POSTGRES_PASSWORD}@db:5432/apiforge_db?schema=public
+      APIFORGE_ALLOWED_HOSTS: ${APIFORGE_ALLOWED_HOSTS:-}
+      APIFORGE_ACCESS_TOKEN: ${APIFORGE_ACCESS_TOKEN:-}
+      APIFORGE_USERS: ${APIFORGE_USERS:-}
+    volumes: [key:/app/.apiforge]
+    # Reachable from this computer only. To share it, put an HTTPS proxy in front rather than opening the port,
+    # because tokens would otherwise cross the network unencrypted.
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  db:
+  key:

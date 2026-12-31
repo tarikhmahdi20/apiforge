@@ -471,11 +471,13 @@ export function generateParityReportHTML(
     const v = (item.verdict || item.status || '').toUpperCase();
     if (v.includes('EXACT') || v === 'PASSED' || v === 'MATCHED') exactCount++;
     else if (v.includes('SEMANTIC') || v.includes('PARAM') || v.includes('DTO')) semanticCount++;
-    else if (v.includes('ERROR') || v.includes('SCHEMA')) errorCount++;
+    else if (v.includes('ERROR') || v.includes('DRIFT')) errorCount++;
     else mismatchCount++;
   });
 
-  const exactRate = total > 0 ? Math.round(((exactCount + semanticCount + errorCount) / total) * 100) : 0;
+  // Drift is a difference, so the match rate follows each item's own status.
+  const matchedCount = items.filter((item) => ['MATCHED', 'PASSED'].includes(String(item.status || '').toUpperCase())).length;
+  const exactRate = total > 0 ? Math.round((matchedCount / total) * 100) : 0;
 
   const targetSideLabel = report.targetName || 'Target API';
   const baselineSideLabel = report.baselineName || 'Baseline API';
@@ -519,7 +521,7 @@ export function generateParityReportHTML(
 
       let verdictBadgeClass = 'v-semantic';
       if (verdict.includes('EXACT') || verdict === 'PASSED') verdictBadgeClass = 'v-exact';
-      else if (verdict.includes('ERROR') || verdict.includes('SCHEMA')) verdictBadgeClass = 'v-parity';
+      else if (verdict.includes('ERROR') || verdict.includes('DRIFT')) verdictBadgeClass = 'v-parity';
       else if (verdict.includes('MISMATCH') || verdict.includes('STATUS') || verdict === 'FAILED' || verdict.includes('MISSING')) verdictBadgeClass = 'v-mismatch';
 
       const baseStatus = item.baselineStatus ?? item.statusCode ?? 200;

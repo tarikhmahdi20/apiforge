@@ -1,5 +1,6 @@
 import type { AssertionRule } from '@/lib/assertions-engine';
 import { parseCurlCommand } from '@/lib/curl-parser';
+import type { RequestSettings } from '@/lib/request-settings';
 
 export interface Row { key: string; value: string; enabled: boolean }
 export interface RequestTab {
@@ -18,7 +19,7 @@ export interface RequestTab {
   preScript: string;
   postScript: string;
   assertions: AssertionRule[];
-  settings: { timeoutMs?: number; followRedirects?: boolean };
+  settings: RequestSettings;
   /** Credentials were left out of browser storage and need re-entering or reloading. */
   secretsRemoved?: boolean;
 }

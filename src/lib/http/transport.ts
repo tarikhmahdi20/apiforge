@@ -4,6 +4,8 @@ import zlib from 'zlib';
 import { promisify } from 'util';
 import type { TLSSocket } from 'tls';
 import { assertUrlAllowed, guardedLookup } from '../security/network-policy';
+import { isSecretName } from '../security/redaction';
+import type { CookieJar } from './cookie-jar';
 
 /** The single place APIForge opens outbound HTTP connections. Every hop passes the network policy. */
 export interface TransportRequest {
@@ -15,9 +17,13 @@ export interface TransportRequest {
   rejectUnauthorized?: boolean;
   followRedirects?: boolean;
   maxRedirects?: number;
+  /** Extra header names to drop when a redirect leaves the origin; well-known credential names always are. */
+  sensitiveHeaders?: string[];
   maxBytes?: number;
   signal?: AbortSignal;
   agents?: { http: http.Agent; https: https.Agent };
+  /** Sends and collects cookies on every hop, including redirects. */
+  jar?: CookieJar;
 }
 
 export interface Timings {
@@ -40,6 +46,8 @@ export interface TransportResponse {
   body: Buffer;
   timings: Timings;
   redirects: Array<{ status: number; from: string; to: string }>;
+  /** Cookie header of the last hop, when a jar supplied one. */
+  sentCookie?: string;
 }
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -183,10 +191,15 @@ export async function sendHttp(input: TransportRequest): Promise<TransportRespon
   const maxRedirects = input.maxRedirects ?? 10;
 
   for (;;) {
-    const hop = await singleHop(current, headers, deadline);
+    const hopHeaders = { ...headers };
+    const typed = Object.entries(headers).find(([k]) => k.toLowerCase() === 'cookie')?.[1];
+    const sentCookie = input.jar?.header(current.url, typed);
+    if (sentCookie) setHeader(hopHeaders, 'Cookie', sentCookie);
+    const hop = await singleHop(current, hopHeaders, deadline);
+    input.jar?.store(current.url, hop.setCookies);
     const location = hop.headers['location'];
     if (input.followRedirects === false || ![301, 302, 303, 307, 308].includes(hop.status) || !location) {
-      return { ...hop, redirects };
+      return { ...hop, redirects, sentCookie };
     }
     if (redirects.length >= maxRedirects) throw coded(`Stopped after ${maxRedirects} redirects`, 'TOO_MANY_REDIRECTS');
 
@@ -204,7 +217,8 @@ export async function sendHttp(input: TransportRequest): Promise<TransportRespon
     removeHeader(headers, 'content-length');
     removeHeader(headers, 'host');
     if (from.origin !== next.origin) {
-      ['authorization', 'cookie', 'proxy-authorization'].forEach((h) => removeHeader(headers, h));
+      const extra = (input.sensitiveHeaders ?? []).map((h) => h.toLowerCase());
+      Object.keys(headers).filter((h) => isSecretName(h) || extra.includes(h.toLowerCase())).forEach((h) => removeHeader(headers, h));
     }
     current = { ...current, url: next.toString(), method, body };
   }

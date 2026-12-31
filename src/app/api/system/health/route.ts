@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { ROLE_HEADER, USER_HEADER } from '@/lib/security/roles';
 
 export async function GET(req: Request) {
   const start = Date.now();
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       healthy: true,
+      user: req.headers.has(USER_HEADER) ? { name: decodeURIComponent(req.headers.get(USER_HEADER)!), role: req.headers.get(ROLE_HEADER) } : null,
       database: 'PostgreSQL (Prisma ORM)',
       dbLatencyMs,
       nodeVersion: process.version,

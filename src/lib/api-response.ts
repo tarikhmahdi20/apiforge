@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
-import { RunError } from './run-service';
+import { RunError } from './errors';
 
 /** Maps known failures to accurate status codes and never leaks database internals to the client. */
 export function errorResponse(err: any, fallback = 'Something went wrong') {

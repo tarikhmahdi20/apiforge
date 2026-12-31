@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    const { id, name, parentId, order } = await req.json();
+    const { id, name, parentId, order, auth, preScript, postScript } = await req.json();
     if (!id) {
       return NextResponse.json({ error: 'Folder ID is required' }, { status: 400 });
     }
@@ -38,6 +38,9 @@ export async function PUT(req: Request) {
         ...(name !== undefined && { name: String(name).trim() }),
         ...(parentId !== undefined && { parentId: parentId || null }),
         ...(order !== undefined && { order: Number(order) }),
+        ...(auth !== undefined && { auth }),
+        ...(preScript !== undefined && { preScript: String(preScript) }),
+        ...(postScript !== undefined && { postScript: String(postScript) }),
       },
     });
 

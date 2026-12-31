@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response';
+import { forViewer } from '@/lib/security/roles';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
@@ -21,7 +22,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
       return NextResponse.json({ error: 'Collection not found' }, { status: 404 });
     }
 
-    return NextResponse.json(collection);
+    return NextResponse.json(forViewer(req, collection));
   } catch (error) {
     return errorResponse(error);
   }
@@ -31,7 +32,7 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
   try {
     const params = await props.params;
     const body = await req.json();
-    const { name, description, tags } = body;
+    const { name, description, tags, auth, preScript, postScript } = body;
 
     const updated = await prisma.collection.update({
       where: { id: params.id },
@@ -39,6 +40,9 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
         ...(name !== undefined && { name: String(name).trim() }),
         ...(description !== undefined && { description: description ? String(description) : null }),
         ...(tags !== undefined && { tags: Array.isArray(tags) ? tags : [] }),
+        ...(auth !== undefined && { auth }),
+        ...(preScript !== undefined && { preScript: String(preScript) }),
+        ...(postScript !== undefined && { postScript: String(postScript) }),
       },
       include: {
         folders: { orderBy: { order: 'asc' } },

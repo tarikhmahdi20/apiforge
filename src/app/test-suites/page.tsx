@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   CheckSquare,
@@ -9,13 +9,18 @@ import {
   Edit3,
   Trash2,
   CheckCircle2,
-  RefreshCw,
+  XCircle,
+  AlertTriangle,
+  Square,
+  Upload,
   X,
   Save,
   ArrowUpRight,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { api, streamApi, withConfirmation } from '@/lib/client-api';
+import { parseDatasetFile, type DataRow } from '@/lib/dataset';
 
 export default function TestSuitesPage() {
   const { toast, confirm } = useToast();
@@ -37,6 +42,19 @@ export default function TestSuitesPage() {
 
   const [runningSuiteId, setRunningSuiteId] = useState<string | null>(null);
   const [suiteRunResult, setSuiteRunResult] = useState<any>(null);
+  const settings = useAppStore((s) => s.settings);
+  const [specs, setSpecs] = useState<Array<{ id: string; name: string; version: string }>>([]);
+  const [runDialog, setRunDialog] = useState<any>(null);
+  const [dataset, setDataset] = useState<{ name: string; rows: DataRow[] } | null>(null);
+  const [iterations, setIterations] = useState(1);
+  const [contractSpecId, setContractSpecId] = useState('');
+  const [progress, setProgress] = useState({ step: 0, total: 0, label: '', failed: 0 });
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setContractSpecId('');
+    api(`/api/specs?workspaceId=${encodeURIComponent(activeWorkspaceId)}`).then(setSpecs).catch(() => setSpecs([]));
+  }, [activeWorkspaceId]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -149,35 +167,56 @@ export default function TestSuitesPage() {
       return;
     }
 
+    setRunDialog(null);
     setRunningSuiteId(suite.id);
     setSuiteRunResult(null);
+    setProgress({ step: 0, total: 0, label: 'Starting', failed: 0 });
+    const controller = (abortRef.current = new AbortController());
     try {
-      const res = await fetch('/api/runner', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workspaceId: activeWorkspaceId,
-          suiteId: suite.id,
-          runName: `Suite Run: ${suite.name}`,
-          requestIds: reqIds,
-          environmentId: suite.environmentId || activeEnvironmentId || undefined,
-          iterations: 1,
-        }),
+      let run: any = null;
+      const body = {
+        workspaceId: activeWorkspaceId,
+        suiteId: suite.id,
+        runName: `Suite Run: ${suite.name}`,
+        environmentId: suite.environmentId || activeEnvironmentId || undefined,
+        iterations,
+        datasetRows: dataset?.rows,
+        contractSpecId: contractSpecId || undefined,
+        allowSelfSignedSsl: settings.allowSelfSignedSsl,
+        timeoutMs: settings.defaultTimeoutMs,
+        blockDestructive: settings.prodProtection && settings.blockDestructive,
+      };
+      const started = await withConfirmation(confirm, async (flags) => {
+        await streamApi('/api/runner/stream', { ...body, ...flags }, (event, payload) => {
+          if (event === 'step_start') setProgress((p) => ({ ...p, step: payload.stepNumber, total: payload.totalPlannedSteps, label: `${payload.method} ${payload.requestName}` }));
+          else if (event === 'step_result') setProgress((p) => ({ ...p, step: payload.stepNumber, total: payload.totalPlannedSteps, failed: payload.failedCount }));
+          else if (event === 'done') run = payload.testRun;
+          else if (event === 'error') throw new Error(payload.error);
+        }, controller.signal);
+        return true;
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Suite execution failed');
-      }
-      setSuiteRunResult({ suiteName: suite.name, ...data.testRun });
-      toast.success(
-        'Suite Executed!',
-        `${data.testRun.passedTests}/${data.testRun.totalTests} passed (${data.testRun.passRate}%)`
-      );
+      if (!started) return;
+      if (!run) throw new Error('The connection closed before the run finished.');
+      setSuiteRunResult({ suiteName: suite.name, ...run });
+      const summary = `${run.passedTests}/${run.totalTests} passed (${run.passRate}%)`;
+      if (run.failedTests > 0) toast.error('Suite failed', summary);
+      else toast.success('Suite passed', summary);
       fetchData();
     } catch (err: any) {
-      toast.error('Execution Error', err.message);
+      if (err.name === 'AbortError') toast.info('Run stopped');
+      else toast.error('Could not run the suite', err.message);
     } finally {
       setRunningSuiteId(null);
+      abortRef.current = null;
+    }
+  };
+
+  const removeDeleted = async (suite: any) => {
+    try {
+      await api('/api/test-suites', { id: suite.id, requestIds: suite.requestIds.filter((id: string) => !suite.missingRequestIds.includes(id)) }, 'PUT');
+      fetchData();
+    } catch (err: any) {
+      toast.error('Could not update the suite', err.message);
     }
   };
 
@@ -212,7 +251,7 @@ export default function TestSuitesPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <CheckCircle2 size={20} color="var(--success)" />
+            {suiteRunResult.failedTests === 0 ? <CheckCircle2 size={20} color="var(--success)" /> : <XCircle size={20} color="var(--danger)" />}
             <div>
               <h3 style={{ fontSize: '15px', fontWeight: 800 }}>{suiteRunResult.suiteName}</h3>
               <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -237,6 +276,16 @@ export default function TestSuitesPage() {
               Dismiss
             </button>
           </div>
+          {suiteRunResult.failedTests > 0 && (
+            <ul style={{ flexBasis: '100%', fontSize: 12, display: 'grid', gap: 6, maxHeight: 260, overflowY: 'auto' }} aria-label="Failed steps">
+              {(suiteRunResult.results || []).filter((r: any) => r.status === 'FAILED').map((r: any) => (
+                <li key={r.id} style={{ overflowWrap: 'anywhere' }}>
+                  <strong>{r.method} {r.requestName}</strong>{' '}
+                  <span className="hint">{r.error || (r.assertions || []).filter((a: any) => !a.passed).map((a: any) => a.message).join('; ') || `HTTP ${r.statusCode}`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -302,29 +351,68 @@ export default function TestSuitesPage() {
                     <strong>{count}</strong> Endpoints &bull; Env:{' '}
                     <strong>{suite.environment?.name || 'Active Workspace Env'}</strong>
                     {lastRun && (
-                      <span style={{ marginLeft: '8px', color: 'var(--success)' }}>
+                      <span style={{ marginLeft: '8px', color: lastRun.status === 'COMPLETED' ? 'var(--success)' : 'var(--danger)' }}>
                         (Last: {lastRun.passRate}%)
                       </span>
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRunSuite(suite)}
-                    disabled={runningSuiteId === suite.id}
-                    className="btn btn-primary btn-sm"
-                  >
-                    {runningSuiteId === suite.id ? (
-                      <RefreshCw size={12} className="animate-spin" />
-                    ) : (
-                      <Play size={12} />
-                    )}
-                    {runningSuiteId === suite.id ? 'Running...' : 'Run Suite'}
-                  </button>
+                  {runningSuiteId === suite.id ? (
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => abortRef.current?.abort()}><Square size={12} /> Stop</button>
+                  ) : (
+                    <button type="button" onClick={() => setRunDialog(suite)} disabled={!!runningSuiteId} className="btn btn-primary btn-sm"><Play size={12} /> Run Suite</button>
+                  )}
                 </div>
+                {suite.missingRequestIds?.length > 0 && (
+                  <p className="notice error" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <AlertTriangle size={13} /> {suite.missingRequestIds.length} request(s) in this suite were deleted, so its runs fail.
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => removeDeleted(suite)}>Remove them</button>
+                  </p>
+                )}
+                {runningSuiteId === suite.id && (
+                  <div role="status" style={{ fontSize: 12 }}>
+                    <progress value={progress.step} max={progress.total || 1} style={{ width: '100%' }} aria-label="Suite progress" />
+                    <div className="hint" style={{ overflowWrap: 'anywhere' }}>{progress.step}/{progress.total || '?'} {progress.label}{progress.failed > 0 ? `, ${progress.failed} failed` : ''}</div>
+                  </div>
+                )}
               </div>
             );
           })}
+        </div>
+      )}
+
+      {runDialog && (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setRunDialog(null)}>
+          <form className="glass-panel space-y-4" role="dialog" aria-modal="true" aria-label="Run suite" style={{ width: '100%', maxWidth: 440, padding: 22 }} onKeyDown={(e) => e.key === 'Escape' && setRunDialog(null)} onSubmit={(e) => { e.preventDefault(); handleRunSuite(runDialog); }}>
+            <h2 style={{ fontSize: 15, fontWeight: 700 }}>Run {runDialog.name}</h2>
+            <div>
+              <label className="btn btn-secondary" style={{ cursor: 'pointer' }}><Upload size={14} /> {dataset ? `${dataset.name} (${dataset.rows.length} rows)` : 'Choose data file (CSV, Excel, JSON)'}
+                <input type="file" accept=".csv,.xlsx,.xls,.json" className="sr-only" onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    setDataset({ name: file.name, rows: await parseDatasetFile(file) });
+                  } catch (err: any) {
+                    toast.error('Could not read the data file', err.message);
+                  }
+                }} />
+              </label>
+              {dataset && <button type="button" className="btn btn-secondary btn-sm" style={{ marginLeft: 8 }} onClick={() => setDataset(null)}>Remove file</button>}
+              <p className="hint" style={{ marginTop: 6 }}>Optional. The suite runs once per row, with the columns as variables.</p>
+            </div>
+            {!dataset && <label className="field" style={{ maxWidth: 160 }}>Iterations<input type="number" min={1} max={1000} className="form-input" value={iterations} onChange={(e) => setIterations(Math.max(1, Number(e.target.value) || 1))} /></label>}
+            <label className="field">Check responses against
+              <select className="form-select" value={contractSpecId} onChange={(e) => setContractSpecId(e.target.value)}>
+                <option value="">No specification</option>
+                {specs.map((s) => <option key={s.id} value={s.id}>{s.name} {s.version}</option>)}
+              </select>
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setRunDialog(null)}>Cancel</button>
+              <button type="submit" autoFocus className="btn btn-primary"><Play size={13} /> Run</button>
+            </div>
+          </form>
         </div>
       )}
 

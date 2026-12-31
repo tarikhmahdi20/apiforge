@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Clock, Plus, RefreshCw, Save, Send, Terminal, X } from 'lucide-react';
-import { buildCurlFromRequest } from '@/lib/curl-parser';
+import { authAfterCurlEdit, buildCurlFromRequest } from '@/lib/curl-parser';
 import { api, ApiError, withConfirmation } from '@/lib/client-api';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
@@ -11,7 +11,7 @@ import CodeEditor from '@/components/CodeEditor';
 import Tabs from '@/components/Tabs';
 import GraphqlSchema, { INTROSPECTION } from '@/components/tester/GraphqlSchema';
 import HistoryDrawer from '@/components/tester/HistoryDrawer';
-import { AssertionsEditor, AuthEditor, authLabel, BodyEditor, KeyValueEditor } from '@/components/tester/RequestEditors';
+import { AssertionsEditor, AuthEditor, authLabel, BodyEditor, ExtractEditor, KeyValueEditor, SettingsEditor } from '@/components/tester/RequestEditors';
 import ResponsePanel from '@/components/tester/ResponsePanel';
 import { fromCurl, fromSaved, loadTabs, METHODS, newTab, requestFields, sampleTab, storeTabs, type RequestTab } from '@/components/tester/model';
 
@@ -103,8 +103,9 @@ function Tester() {
     }
     // Leave the request alone unless the text was edited, since some auth types have no cURL form.
     if (curlDraft === buildCurlFromRequest(tab)) return tab;
-    update(parsed);
-    return { ...tab, ...parsed };
+    const patch = { ...parsed, auth: authAfterCurlEdit({ auth: parsed.auth, headers: parsed.headers ?? [] }, tab.auth) as RequestTab['auth'] };
+    update(patch);
+    return { ...tab, ...patch };
   };
   const changeSection = (next: string) => {
     if (next === 'curl') setCurlDraft(buildCurlFromRequest(tab));
@@ -133,7 +134,7 @@ function Tester() {
     return withConfirmation(confirm, async (flags) => {
       const res = await fetch('/api/execute', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ ...requestFields(request), ...extra, workspaceId, environmentId: environmentId || undefined, allowSelfSignedSsl: settings.allowSelfSignedSsl, timeoutMs: request.settings.timeoutMs || settings.defaultTimeoutMs, followRedirects: request.settings.followRedirects, ...flags }),
+        body: JSON.stringify({ ...requestFields(request), collectionId: request.collectionId, folderId: request.folderId, ...extra, workspaceId, environmentId: environmentId || undefined, allowSelfSignedSsl: settings.allowSelfSignedSsl, timeoutMs: settings.defaultTimeoutMs, ...flags }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new ApiError(data?.error || `The server answered ${res.status}`, res.status, data?.code, data);
@@ -198,7 +199,7 @@ function Tester() {
   const sections = [
     { id: 'params', label: 'Params', count: count(tab.queryParams) }, { id: 'auth', label: 'Authorization', count: tab.auth.type === 'none' ? undefined : authLabel(tab.auth.type) },
     { id: 'headers', label: 'Headers', count: count(tab.headers) }, { id: 'body', label: 'Body', count: tab.bodyType === 'none' ? undefined : tab.bodyType },
-    { id: 'scripts', label: 'Pre-request', count: tab.preScript.trim() ? '•' : undefined }, { id: 'tests', label: 'Tests', count: tab.assertions.length + (tab.postScript.trim() ? 1 : 0) || undefined },
+    { id: 'scripts', label: 'Pre-request', count: tab.preScript.trim() ? '•' : undefined }, { id: 'tests', label: 'Tests', count: tab.assertions.length + (tab.settings.extract?.length ?? 0) + (tab.postScript.trim() ? 1 : 0) || undefined },
     { id: 'settings', label: 'Settings' }, { id: 'curl', label: 'cURL' },
   ];
   const folders = collections.find((c) => c.id === saveTarget?.collectionId)?.folders ?? [];
@@ -255,27 +256,19 @@ function Tester() {
           <div role="tabpanel" style={{ paddingTop: 12, minHeight: 320 }}>
             {section === 'params' && <KeyValueEditor rows={tab.queryParams} onChange={(queryParams) => update({ queryParams })} label="Parameter" />}
             {section === 'headers' && <KeyValueEditor rows={tab.headers} onChange={(headers) => update({ headers })} label="Header" />}
-            {section === 'auth' && <AuthEditor tab={tab} update={update} />}
+            {section === 'auth' && <><AuthEditor tab={tab} update={update} inherit="From folder or collection" />{tab.auth.type === 'inherit' && <p className="hint" style={{ marginTop: 8 }}>{tab.collectionId ? 'Set the shared authentication in the settings of the collection or folder.' : 'Save this request to a collection first. Until then it is sent without authentication.'}</p>}</>}
             {section === 'body' && (
               <>
                 <BodyEditor tab={tab} update={update} variables={variables} onError={(m) => toast.error('Could not attach the file', m)} />
                 {tab.bodyType === 'graphql' && <GraphqlSchema key={tab.tabId} load={async () => {
-                  const r = await execute({ ...tab, method: 'POST', name: 'Schema introspection', body: JSON.stringify({ query: INTROSPECTION, variables: {} }), preScript: '', postScript: '', assertions: [] });
+                  const r = await execute({ ...tab, method: 'POST', name: 'Schema introspection', body: JSON.stringify({ query: INTROSPECTION, variables: {} }), preScript: '', postScript: '', assertions: [], settings: {} });
                   return r?.error ? { error: r.error } : r?.body;
                 }} />}
               </>
             )}
             {section === 'scripts' && <><p className="hint" style={{ marginBottom: 8 }}>Runs before the request. Change it through <code>pm.request</code>, or set variables with <code>pm.environment.set(name, value)</code>.</p><CodeEditor value={tab.preScript} onChange={(preScript) => update({ preScript })} language="javascript" minHeight="240px" /></>}
-            {section === 'tests' && <><AssertionsEditor tab={tab} update={update} /><h3 style={{ fontSize: 12.5, margin: '18px 0 8px' }}>Test script</h3><CodeEditor value={tab.postScript} onChange={(postScript) => update({ postScript })} language="javascript" minHeight="180px" placeholder={"pm.test('returns a user', () => {\n  pm.expect(pm.response.json().id).to.be.a('number');\n});"} /></>}
-            {section === 'settings' && (
-              <div className="space-y-4">
-                <label className="field" style={{ maxWidth: 260 }}>Timeout in ms
-                  <input type="number" min={1} max={600000} className="form-input" placeholder={`Default (${settings.defaultTimeoutMs})`} value={tab.settings.timeoutMs ?? ''} onChange={(e) => update({ settings: { ...tab.settings, timeoutMs: Number(e.target.value) || undefined } })} />
-                </label>
-                <label style={{ display: 'flex', gap: 8, fontSize: 12.5 }}><input type="checkbox" checked={tab.settings.followRedirects !== false} onChange={(e) => update({ settings: { ...tab.settings, followRedirects: e.target.checked } })} /> Follow redirects</label>
-                <p className="hint">Certificate checks are controlled for all requests on the Settings page.</p>
-              </div>
-            )}
+            {section === 'tests' && <><AssertionsEditor tab={tab} update={update} /><h3 style={{ fontSize: 12.5, margin: '18px 0 4px' }}>Save values as variables</h3><p className="hint" style={{ marginBottom: 8 }}>Later requests of the same run can use them as <code>{'{{name}}'}</code>.</p><ExtractEditor tab={tab} update={update} /><h3 style={{ fontSize: 12.5, margin: '18px 0 8px' }}>Test script</h3><CodeEditor value={tab.postScript} onChange={(postScript) => update({ postScript })} language="javascript" minHeight="180px" placeholder={"pm.test('returns a user', () => {\n  pm.expect(pm.response.json().id).to.be.a('number');\n});"} /></>}
+            {section === 'settings' && <SettingsEditor tab={tab} update={update} defaultTimeoutMs={settings.defaultTimeoutMs} />}
             {section === 'curl' && <><p className="hint" style={{ marginBottom: 8 }}>Edit or paste a command. It is applied when you send, save or open another section.</p><CodeEditor value={curlDraft} onChange={setCurlDraft} language="shell" minHeight="260px" placeholder="curl https://api.example.com/users" /></>}
           </div>
         </section>

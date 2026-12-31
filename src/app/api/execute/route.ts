@@ -2,14 +2,16 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorResponse } from '@/lib/api-response';
 import { dispatchHttpRequest, loadEnvironment } from '@/lib/http-dispatcher';
-import { isMutating, RunError } from '@/lib/run-service';
+import { isMutating, loadInheritance, RunError } from '@/lib/run-service';
+import { effectiveAuth, outerScripts } from '@/lib/inheritance';
+import { requestSettings } from '@/lib/request-settings';
 import { redact, redactText } from '@/lib/security/redaction';
 
 const HISTORY_LIMIT = 500;
 
 export async function POST(req: Request) {
   try {
-    const { workspaceId = 'default-workspace-id', environmentId, variables, confirmProduction, ...request } = await req.json();
+    const { workspaceId = 'default-workspace-id', environmentId, variables, confirmProduction, collectionId, folderId, settings, jar: _j, preScripts: _p, postScripts: _s, ...request } = await req.json();
     if (!request.url || !String(request.url).trim()) throw new RunError('Request URL is required');
 
     const environment = await loadEnvironment(environmentId);
@@ -17,7 +19,11 @@ export async function POST(req: Request) {
       throw new RunError(`"${environment.name}" is a production environment. Confirm to send this ${request.method} request.`, 412, 'PRODUCTION_CONFIRMATION_REQUIRED');
     }
 
-    const res = await dispatchHttpRequest({ ...request, variables: { ...environment?.variables, ...variables }, signal: req.signal });
+    const source = collectionId ? (await loadInheritance([collectionId])).get(collectionId) : undefined;
+    const { timeoutMs, ...options } = requestSettings(settings);
+    const res = await dispatchHttpRequest({
+      ...request, ...options, ...outerScripts(source, folderId), timeoutMs: timeoutMs ?? request.timeoutMs, auth: effectiveAuth(request.auth, source, folderId), variables: { ...environment?.variables, ...variables }, signal: req.signal,
+    });
 
     const secrets = environment?.secretValues ?? [];
     const { name, method, url, headers, queryParams, bodyType, body, auth, preScript, postScript, assertions } = request;
@@ -25,14 +31,14 @@ export async function POST(req: Request) {
     // History must never make a successful request look failed.
     await recordHistory({
       workspaceId,
-      name: name || `${res.method} ${res.finalUrl}`,
+      name: redactText(name || `${res.method} ${res.finalUrl}`, secrets),
       method: res.method,
       url: redactText(res.finalUrl, secrets),
       statusCode: res.statusCode,
       responseTime: res.responseTime,
       responseSize: res.responseSize,
-      error: res.error,
-      request: redact({ name, method, url, headers, queryParams, bodyType, body: storedBody, auth: { type: auth?.type || 'none' }, preScript, postScript, assertions }, secrets),
+      error: res.error && redactText(res.error, secrets),
+      request: redact({ name, method, url, headers, queryParams, bodyType, body: storedBody, auth: { type: auth?.type || 'none' }, preScript, postScript, assertions, settings }, secrets),
     }).catch((err) => console.error('[history]', err));
 
     const { resolvedHeaders, responseHeaders, responseBody, resolvedBody: _b, passed, ...rest } = res;

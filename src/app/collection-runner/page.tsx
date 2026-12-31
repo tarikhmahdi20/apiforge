@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import {
   PlaySquare,
   Play,
@@ -40,6 +38,7 @@ import {
 } from '@/lib/report-downloader';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { parseDatasetFile } from '@/lib/dataset';
 import { api, streamApi, withConfirmation } from '@/lib/client-api';
 import CodeEditor from '@/components/CodeEditor';
 import CurlRequestEditorModal, { EditableEndpointModel } from '@/components/CurlRequestEditorModal';
@@ -63,6 +62,7 @@ function CollectionRunnerInner() {
   const [iterations, setIterations] = useState(1);
   const [delayMs, setDelayMs] = useState(0);
   const [stopOnFailure, setStopOnFailure] = useState(false);
+  const [keepCookies, setKeepCookies] = useState(true);
   const [specs, setSpecs] = useState<Array<{ id: string; name: string; version: string }>>([]);
   const [contractSpecId, setContractSpecId] = useState('');
 
@@ -135,56 +135,17 @@ function CollectionRunnerInner() {
   const selectedCollection = collections.find((c) => c.id === selectedCollectionId);
   const availableFolders = selectedCollection?.folders || [];
 
-  // Data-Driven File Parser (.csv, .xlsx, .xls, .json)
-  const handleDatasetUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDatasetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const ext = file.name.split('.').pop()?.toLowerCase();
-
-    if (ext === 'csv') {
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        complete: (results) => {
-          const rows = Array.isArray(results.data) ? (results.data as any[]) : [];
-          setDatasetRows(rows);
-          setDatasetFileName(file.name);
-          toast.success('CSV Dataset Loaded', `${rows.length} data rows ready for iteration.`);
-        },
-        error: (err) => toast.error('CSV Parse Error', err.message),
-      });
-    } else if (ext === 'xlsx' || ext === 'xls') {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const data = new Uint8Array(ev.target?.result as ArrayBuffer);
-          const wb = XLSX.read(data, { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet);
-          setDatasetRows(rows);
-          setDatasetFileName(file.name);
-          toast.success('Excel Dataset Loaded', `${rows.length} rows parsed from ${wb.SheetNames[0]}.`);
-        } catch (err: any) {
-          toast.error('Excel Parse Error', err.message);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    } else if (ext === 'json') {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(String(ev.target?.result || '[]'));
-          if (!Array.isArray(parsed)) throw new Error('JSON dataset must be an array of objects');
-          setDatasetRows(parsed);
-          setDatasetFileName(file.name);
-          toast.success('JSON Dataset Loaded', `${parsed.length} rows ready.`);
-        } catch (err: any) {
-          toast.error('JSON Parse Error', err.message);
-        }
-      };
-      reader.readAsText(file);
-    } else {
-      toast.warning('Unsupported File', 'Upload a .csv, .xlsx, or .json array file.');
+    try {
+      const rows = await parseDatasetFile(file);
+      setDatasetRows(rows);
+      setDatasetFileName(file.name);
+      toast.success('Data file loaded', `${rows.length} row(s), one iteration each.`);
+    } catch (err: any) {
+      toast.error('Could not read the data file', err.message);
     }
   };
 
@@ -226,6 +187,7 @@ function CollectionRunnerInner() {
           datasetRows: datasetRows.length > 0 ? datasetRows : undefined,
           delayMs,
           stopOnFailure,
+          keepCookies,
           initialVariables: initialVarMap,
           globalHeaders: globalHeaders.filter((h) => h.enabled && h.key.trim()),
           overrideEndpointHeaders: true,
@@ -308,6 +270,7 @@ function CollectionRunnerInner() {
       preScript: found.preScript || '',
       postScript: found.postScript || '',
       assertions: Array.isArray(found.assertions) ? found.assertions : [],
+      settings: found.settings || {},
     });
   };
 
@@ -553,6 +516,10 @@ function CollectionRunnerInner() {
                 onChange={(e) => setStopOnFailure(e.target.checked)}
               />
               Stop on First Failure
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', cursor: 'pointer' }}>
+              <input type="checkbox" checked={keepCookies} onChange={(e) => setKeepCookies(e.target.checked)} />
+              Keep cookies between requests
             </label>
 
             <button

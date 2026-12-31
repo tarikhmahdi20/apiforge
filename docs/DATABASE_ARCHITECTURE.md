@@ -16,6 +16,9 @@ erDiagram
   Workspace ||--o{ RequestHistory : has
   Workspace ||--o{ ApiSpec : has
   Workspace ||--o{ AuditLog : has
+  Workspace ||--o{ Schedule : has
+  Workspace ||--o{ PermissionPlan : has
+  Schedule |o--o{ TestRun : starts
   Collection ||--o{ CollectionFolder : has
   Collection ||--o{ ApiRequest : has
   Collection ||--o{ ComparisonRun : "is baseline of"
@@ -28,7 +31,7 @@ erDiagram
   ApiRequest |o--o{ TestResult : "tested by"
 ```
 
-`User` and `Report` have no relations and are not used yet.
+`User` has no relations; the audit log stores the name. `Report` is not used yet.
 
 ## Rules
 
@@ -46,6 +49,10 @@ AES-256-GCM, with a fresh nonce for each value. Encrypted values start with `enc
 |---|---|
 | `EnvironmentVariable` | `value` |
 | `ApiRequest` | Credentials in `auth`; values in `headers` and `queryParams` whose name marks a credential |
+| `Collection`, `CollectionFolder` | Credentials in `auth` |
+| `Schedule` | `webhookUrl` |
+
+`User.tokenHash` is a SHA-256 hash and cannot be turned back into the token.
 
 Values that only refer to a variable, such as `{{token}}`, stay readable. A credential typed into a URL, body or script is **not** encrypted.
 
@@ -57,6 +64,8 @@ Values that only refer to a variable, such as `{{token}}`, stay readable. A cred
 | `20261231000000_request_history_and_api_specs` | Request history and API specifications |
 | `20261231010000_default_workspace` | Creates the default workspace |
 | `20261231020000_request_settings` | Per-request timeout and redirect settings |
+| `20261231030000_inheritance_schedules_permissions` | Shared auth and scripts, schedules, permission tests |
+| `20261231040000_user_tokens` | Access tokens for users |
 
 ## Procedures
 
@@ -78,7 +87,9 @@ npm run db:encrypt-secrets
 **Backup.** Save the database and `.apiforge/master.key` (or `APIFORGE_ENCRYPTION_KEY`) together. Without the key, stored secrets cannot be recovered.
 
 ```bash
-pg_dump -Fc -U postgres -f apiforge_db.dump apiforge_db
+npm run db:backup
 ```
 
-There is no automatic cleanup of old runs. History can be cleared from the UI.
+**Restore.** `npm run db:restore -- FILE --confirm apiforge_db` replaces the content in one transaction, after saving what is there.
+
+**Clean-up.** Each schedule keeps its latest runs, 100 unless changed. Mock hits are trimmed to about 1,000 per workspace. Other runs stay until someone deletes them. History can be cleared from the UI.

@@ -21,6 +21,8 @@ export interface ScriptExecutionContext {
     body: any;
   };
   allowSelfSignedSsl?: boolean;
+  /** Tokens were already picked up, so a second script must not overwrite what the first one set. */
+  skipTokenCapture?: boolean;
 }
 
 export interface ScriptExecutionResult {
@@ -61,7 +63,7 @@ export async function executeScriptSandboxAsync(
 ): Promise<ScriptExecutionResult> {
   const variables = { ...context.variables };
   const autoCaptured: ScriptExecutionResult['capturedVariables'] = {};
-  if (isTestScript && context.response) captureAuthTokens(context.response, variables, autoCaptured);
+  if (isTestScript && context.response && !context.skipTokenCapture) captureAuthTokens(context.response, variables, autoCaptured);
 
   if (!scriptCode || !scriptCode.trim()) {
     return { updatedVariables: variables, capturedVariables: autoCaptured, testResults: [], logs: [] };

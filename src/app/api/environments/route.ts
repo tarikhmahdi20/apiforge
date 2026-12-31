@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response';
+import { forViewer } from '@/lib/security/roles';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request) {
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json(environments);
+    return NextResponse.json(forViewer(req, environments));
   } catch (error) {
     return errorResponse(error);
   }

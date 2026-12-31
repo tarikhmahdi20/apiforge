@@ -1,6 +1,7 @@
 import yaml from 'js-yaml';
 import { prisma } from './prisma';
 import { parseMultipleCurls } from './curl-parser';
+import { effectiveAuth } from './inheritance';
 import { advancedAuthFromPostman, looksLikeHttpFile, planFromHar, planFromHttpFile, planFromInsomnia } from './importers';
 
 export type ImportFormat = 'auto' | 'postman' | 'openapi' | 'curl' | 'apiforge' | 'har' | 'insomnia' | 'http';
@@ -20,6 +21,9 @@ export interface ImportedFolderNode {
   parentTempId: string | null;
   name: string;
   order: number;
+  auth?: any;
+  preScript?: string;
+  postScript?: string;
 }
 
 export interface ImportedRequestNode {
@@ -35,6 +39,7 @@ export interface ImportedRequestNode {
   preScript: string;
   postScript: string;
   assertions: any[];
+  settings?: any;
   order: number;
 }
 
@@ -46,6 +51,10 @@ export interface NormalizedImportPlan {
   folders: ImportedFolderNode[];
   requests: ImportedRequestNode[];
   variables: Array<{ key: string; value: string }>;
+  /** Auth and scripts of the collection itself, inherited by its requests. */
+  auth?: any;
+  preScript?: string;
+  postScript?: string;
   /** Anything that could not be carried over, for the user to review. */
   warnings?: string[];
 }
@@ -472,6 +481,17 @@ function parsePostmanUrl(urlField: any): {
   return { cleanUrl, queryParams };
 }
 
+function postmanScripts(events: any): { preScript: string; postScript: string } {
+  const scripts = { preScript: '', postScript: '' };
+  for (const ev of Array.isArray(events) ? events : []) {
+    const exec = ev?.script?.exec;
+    const code = Array.isArray(exec) ? exec.join('\n') : typeof exec === 'string' ? exec : '';
+    if (ev?.listen === 'prerequest' && code.trim()) scripts.preScript = code;
+    if (ev?.listen === 'test' && code.trim()) scripts.postScript = code;
+  }
+  return scripts;
+}
+
 function buildPlanFromPostman(doc: any): NormalizedImportPlan {
   const collectionName = doc?.info?.name || doc?.name || 'Imported Postman Collection';
   const description = typeof doc?.info?.description === 'string'
@@ -491,11 +511,17 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
   }
 
   const warnings: string[] = [];
-  const rootAuth = parsePostmanAuth(doc?.auth);
+  const parentAuth = (label: string, node: any) => {
+    if (!node) return {};
+    const auth = parsePostmanAuth(node);
+    if (!auth.unsupported) return auth;
+    warnings.push(`"${label}": ${auth.unsupported} authentication was not imported.`);
+    return { type: 'none' };
+  };
   let folderSeq = 0;
   let reqSeq = 0;
 
-  const traverseItems = (items: any[], parentTempId: string | null, inheritedAuth: any) => {
+  const traverseItems = (items: any[], parentTempId: string | null) => {
     if (!Array.isArray(items)) return;
 
     items.forEach((item) => {
@@ -509,9 +535,10 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
           parentTempId,
           name: item.name || `Folder ${folderSeq}`,
           order: folderSeq,
+          auth: parentAuth(item.name, item.auth),
+          ...postmanScripts(item.event),
         });
-        const folderAuth = item.auth ? parsePostmanAuth(item.auth) : inheritedAuth;
-        traverseItems(item.item, tempId, folderAuth);
+        traverseItems(item.item, tempId);
         return;
       }
 
@@ -596,24 +623,10 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
           }
         }
 
-        let preScript = '';
-        let postScript = '';
-        if (Array.isArray(item.event)) {
-          item.event.forEach((ev: any) => {
-            const code = Array.isArray(ev?.script?.exec)
-              ? ev.script.exec.join('\n')
-              : typeof ev?.script?.exec === 'string'
-              ? ev.script.exec
-              : '';
-            if (ev.listen === 'prerequest' && code.trim()) {
-              preScript = code;
-            } else if (ev.listen === 'test' && code.trim()) {
-              postScript = code;
-            }
-          });
-        }
+        const { preScript, postScript } = postmanScripts(item.event);
 
-        let itemAuth = reqObj.auth ? parsePostmanAuth(reqObj.auth) : inheritedAuth || { type: 'none' };
+        // Postman leaves "auth" out when a request inherits it.
+        let itemAuth = reqObj.auth ? parsePostmanAuth(reqObj.auth) : { type: 'inherit' };
         if (itemAuth.unsupported) {
           warnings.push(`"${item.name}": ${itemAuth.unsupported} authentication was not imported.`);
           itemAuth = { type: 'none' };
@@ -638,7 +651,7 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
     });
   };
 
-  traverseItems(doc?.item || [], null, rootAuth);
+  traverseItems(doc?.item || [], null);
 
   return {
     detectedFormat: 'postman',
@@ -648,6 +661,8 @@ function buildPlanFromPostman(doc: any): NormalizedImportPlan {
     folders,
     requests,
     variables,
+    auth: parentAuth(collectionName, doc?.auth),
+    ...postmanScripts(doc?.event),
     warnings,
   };
 }
@@ -942,6 +957,9 @@ function buildPlanFromApiForgeJson(doc: any): NormalizedImportPlan {
     parentTempId: f.parentId ? String(f.parentId) : null,
     name: f.name || `Folder ${idx + 1}`,
     order: f.order ?? idx + 1,
+    auth: f.auth,
+    preScript: f.preScript,
+    postScript: f.postScript,
   }));
 
   const requests: ImportedRequestNode[] = rawRequests.map((r: any, idx: number) => ({
@@ -957,6 +975,7 @@ function buildPlanFromApiForgeJson(doc: any): NormalizedImportPlan {
     preScript: r.preScript || '',
     postScript: r.postScript || '',
     assertions: Array.isArray(r.assertions) ? r.assertions : [],
+    settings: r.settings && typeof r.settings === 'object' ? r.settings : {},
     order: r.order ?? idx + 1,
   }));
 
@@ -967,7 +986,10 @@ function buildPlanFromApiForgeJson(doc: any): NormalizedImportPlan {
     tags: Array.isArray(col.tags) ? col.tags : ['apiforge'],
     folders,
     requests,
-    variables: [],
+    auth: col.auth,
+    preScript: col.preScript,
+    postScript: col.postScript,
+    variables: (Array.isArray(doc.variables) ? doc.variables : []).filter((v: any) => v?.key).map((v: any) => ({ key: String(v.key), value: String(v.value ?? '') })),
   };
 }
 
@@ -1033,6 +1055,11 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
     if (!existing) {
       throw new Error(`Target collection '${targetCollectionId}' not found.`);
     }
+    // The target keeps its own settings, so inherited auth is copied onto the imported requests instead.
+    plan.requests = plan.requests.map((r) => ({ ...r, auth: effectiveAuth(r.auth, { auth: plan.auth, folders: plan.folders.map((f) => ({ ...f, id: f.tempId, parentId: f.parentTempId })) }, r.folderTempId) }));
+    if (plan.preScript?.trim() || plan.postScript?.trim()) {
+      plan.warnings = [...(plan.warnings ?? []), 'Collection-level scripts were not imported, because the requests were added to an existing collection.'];
+    }
   } else {
     const created = await prisma.collection.create({
       data: {
@@ -1040,6 +1067,9 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
         name: options.collectionNameOverride?.trim() || plan.name,
         description: plan.description,
         tags: plan.tags,
+        auth: plan.auth ?? {},
+        preScript: plan.preScript ?? '',
+        postScript: plan.postScript ?? '',
       },
     });
     targetCollectionId = created.id;
@@ -1067,6 +1097,9 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
             parentId: dbParentId,
             name: folderNode.name,
             order: folderNode.order,
+            auth: folderNode.auth ?? {},
+            preScript: folderNode.preScript ?? '',
+            postScript: folderNode.postScript ?? '',
           },
         });
         tempToDbFolderId.set(folderNode.tempId, createdFolder.id);
@@ -1085,6 +1118,9 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
           parentId: options.targetFolderId || null,
           name: orphan.name,
           order: orphan.order,
+          auth: orphan.auth ?? {},
+          preScript: orphan.preScript ?? '',
+          postScript: orphan.postScript ?? '',
         },
       });
       tempToDbFolderId.set(orphan.tempId, createdFolder.id);
@@ -1115,6 +1151,7 @@ export async function importCollectionIntoDb(options: ImportCollectionOptions) {
         preScript: req.preScript,
         postScript: req.postScript,
         assertions: req.assertions as any,
+        settings: req.settings ?? {},
         order: existingReqCount + (req.order ?? idx + 1),
       })),
     });

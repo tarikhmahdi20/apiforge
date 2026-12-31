@@ -13,12 +13,13 @@ import {
 import { parseCurlCommand } from '@/lib/curl-parser';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { api, withConfirmation } from '@/lib/client-api';
 import CodeEditor from '@/components/CodeEditor';
 import JsonDiffViewer from '@/components/JsonDiffViewer';
 import CurlRequestEditorModal, { EditableEndpointModel } from '@/components/CurlRequestEditorModal';
 
 export default function CurlMatcherPage() {
-  const { toast } = useToast();
+  const { toast, confirm } = useToast();
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const environments = useAppStore((s) => s.environments);
   const activeEnvironmentId = useAppStore((s) => s.activeEnvironmentId);
@@ -94,10 +95,9 @@ export default function CurlMatcherPage() {
     setLoading(true);
     setMatchResult(null);
     try {
-      const res = await fetch('/api/curl-matcher', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await withConfirmation(confirm, (flags) =>
+        api('/api/curl-matcher', {
+          ...flags,
           workspaceId: activeWorkspaceId,
           curlA,
           curlB,
@@ -106,10 +106,9 @@ export default function CurlMatcherPage() {
           mode,
           allowSelfSignedSsl: settings.allowSelfSignedSsl,
           timeoutMs: settings.defaultTimeoutMs,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'cURL comparison failed');
+        })
+      );
+      if (!data) return;
       setMatchResult(data);
       toast.success(
         executeLive ? 'Live cURL Execution & Diff Complete!' : 'Static cURL Analysis Complete!'

@@ -29,6 +29,8 @@ function newest(dir: string): number {
 /** A stand-in third-party API for the app to call. */
 function targetServer() {
   let flaky = 0;
+  const attempts = new Map<string, number>();
+  const webhooks = new Map<string, unknown[]>();
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c) => chunks.push(c));
@@ -42,6 +44,21 @@ function targetServer() {
       if (url.pathname === '/me') return json(req.headers.authorization === 'Bearer secret-token-value-123456' ? 200 : 401, { ok: true });
       if (url.pathname === '/error') return json(500, { error: 'boom' });
       if (url.pathname === '/flaky') return json(++flaky % 2 ? 200 : 500, {});
+      if (url.pathname === '/value') return json(200, { price: Number(url.searchParams.get('v')) });
+      if (url.pathname === '/status/404') return json(404, {});
+      if (url.pathname.startsWith('/webhook/')) {
+        const received = webhooks.get(url.pathname) ?? [];
+        if (req.method === 'POST') webhooks.set(url.pathname, [...received, JSON.parse(Buffer.concat(chunks).toString())]);
+        return json(200, received);
+      }
+      if (url.pathname === '/redirect') return json(302, {}, { location: url.searchParams.get('to')! });
+      if (url.pathname === '/session/login') return json(302, {}, { location: '/session/me', 'set-cookie': ['sid=abc123; Path=/session; HttpOnly', 'other=1; Path=/elsewhere'] });
+      if (url.pathname === '/session/me') return json(req.headers.cookie === 'sid=abc123' ? 200 : 401, { cookie: req.headers.cookie ?? null });
+      if (url.pathname === '/eventually') {
+        const key = url.searchParams.get('key')!;
+        attempts.set(key, (attempts.get(key) ?? 0) + 1);
+        return json(attempts.get(key)! >= 3 ? 200 : 503, { state: attempts.get(key)! >= 3 ? 'done' : 'pending' });
+      }
       if (url.pathname === '/to-metadata') return json(302, {}, { location: 'http://169.254.169.254/latest/meta-data/' });
       if (url.pathname === '/ai/chat/completions') {
         // Echoes the prompt back so tests can see exactly what would leave the machine.

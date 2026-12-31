@@ -24,7 +24,11 @@ Audit date: 31 December 2026. This was an internal code review with automated te
 | History, audit log, AI prompts | Known secrets and credential-like fields are masked first |
 | Browser storage | Literal credentials are removed from saved tabs |
 | Previewed HTML | Shown in a sandboxed frame with scripts blocked |
-| Network exposure | Listens on `127.0.0.1`; other hosts need `APIFORGE_ALLOWED_HOSTS` and `APIFORGE_ACCESS_TOKEN` |
+| Network exposure | Listens on `127.0.0.1`; other hosts need `APIFORGE_ALLOWED_HOSTS` and a shared token or users |
+| Actions of colleagues | `APIFORGE_USERS=on`: a token per person, checked on every request; only its hash is stored. One function decides what each role may do |
+| Mocked pages | Sandboxed, so their scripts cannot call the app |
+| Webhook addresses | Encrypted and never returned; only the host is shown |
+| AI assistants over MCP | Cannot confirm production changes and get no response bodies |
 | Framing and content sniffing | Security headers on every response |
 
 ## Verified
@@ -45,13 +49,18 @@ These were checked against the built application:
 | `APIFORGE_ALLOWED_TARGETS` | Empty | Private hosts allowed in `public` mode |
 | `APIFORGE_ALLOWED_HOSTS` | Empty | Host names that may serve the app |
 | `APIFORGE_ACCESS_TOKEN` | Empty | Required once other hosts are allowed |
+| `APIFORGE_USERS` | Off | `on` requires a personal token from everyone |
+| `APIFORGE_SCHEDULER` | On | `off` stops schedules in this process |
 | `APIFORGE_ENCRYPTION_KEY` | Generated in `.apiforge/master.key` | Encryption key |
 
 ## Remaining risks
 
 | Risk | Severity | Recommendation |
 |---|---|---|
-| One shared access token; no accounts or roles | High on a shared server | Keep APIForge local, or put it behind your own sign-in proxy with HTTPS |
+| Roles are not limited to a workspace, and testers can read stored credentials | Medium on a shared server | Give the `tester` role only to people who may know them |
+| Tokens cross the network unencrypted without HTTPS, and do not expire | High on a shared server | Use an HTTPS proxy; replace or disable tokens with `npm run users` |
+| A saved schedule keeps its production confirmation | Medium | Schedule only read-only collections against production |
+| Permission tests send real requests and keep up to 2,000 characters of each response as evidence | Medium | Run them on a test system |
 | In `local` mode, a user can call any private address | Medium | Use `public` mode on shared servers |
 | Credentials typed into a URL, body or script are stored as typed | Medium | Use environment variables |
 | The generated key is on the same machine as the application | Medium | Set `APIFORGE_ENCRYPTION_KEY` from a secret manager |

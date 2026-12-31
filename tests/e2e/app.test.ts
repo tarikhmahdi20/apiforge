@@ -119,6 +119,65 @@ it('reports a breaking contract change', async () => {
   await page.getByText('New required parameter').waitFor();
 });
 
+it('generates tests from the specification and measures coverage', async () => {
+  const tools = page.getByRole('region', { name: 'Coverage and test generation' });
+  await tools.getByRole('button', { name: 'Preview' }).click();
+  await tools.getByRole('button', { name: 'Create collection' }).click();
+  await tools.getByText(/is ready/).waitFor();
+  await tools.getByRole('button', { name: 'Measure coverage' }).click();
+  await tools.getByText('0 of 1').first().waitFor();
+});
+
+it('shares collection auth, reorders requests and compares two runs', async () => {
+  const collectionId = (await call('POST', '/api/collections', { workspaceId, name: 'Shared' })).json.id;
+  for (const name of ['First', 'Second']) await call('POST', '/api/requests', { collectionId, name, url: `${target}/me`, auth: { type: 'inherit' } });
+  const run = async () => (await call('POST', '/api/runner', { workspaceId, collectionId })).json.testRun;
+  expect((await run()).status).toBe('FAILED');
+
+  await page.goto(`${app}/collections?collectionId=${collectionId}`);
+  await page.getByRole('button', { name: /Shared auth/ }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Shared settings of Shared' });
+  await dialog.getByLabel('Type').selectOption('bearer');
+  await dialog.getByRole('textbox', { name: 'Token' }).fill('secret-token-value-123456');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Move Second up' }).click();
+  await expect.poll(async () => (await call('GET', `/api/collections/${collectionId}`)).json.requests.map((r: any) => r.name)).toEqual(['Second', 'First']);
+  expect((await run()).status).toBe('COMPLETED');
+
+  await page.goto(`${app}/run-comparison`);
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await page.getByText('No new failures.').waitFor();
+  expect(await page.getByRole('cell', { name: 'Fixed', exact: true }).count()).toBe(2);
+});
+
+it('schedules a collection and runs it on demand', async () => {
+  await page.goto(`${app}/schedules`);
+  await page.getByRole('button', { name: 'New schedule' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New schedule' });
+  await dialog.getByLabel('Name').fill('Nightly check');
+  await dialog.locator('select').first().selectOption({ label: 'Shared' });
+  await dialog.getByLabel(/^When/).selectOption('');
+  await dialog.getByLabel('Cron expression').fill('30 2 * * *');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Run Nightly check now' }).click();
+  await page.getByText('2 of 2 passed').first().waitFor();
+  await page.getByRole('link', { name: /^Report of .* passed/ }).waitFor();
+});
+
+it('finds a request that anyone can call', async () => {
+  await page.goto(`${app}/permission-tests`);
+  await page.getByLabel('Name', { exact: true }).fill('Roles');
+  await page.getByLabel('Collection', { exact: true }).selectOption({ label: 'Shared' });
+  await page.getByLabel('Add a request').selectOption({ label: 'GET First' });
+  await page.getByLabel('Admin may call First').check();
+  await page.getByRole('button', { name: 'Save and run' }).click();
+  await page.getByText('All 2 checks passed.').waitFor();
+  await page.getByLabel('Not signed in may call First').check();
+  await page.getByRole('button', { name: 'Save and run' }).click();
+  await page.getByText('1 of 2 checks failed.').waitFor();
+});
+
 it('exchanges WebSocket messages', async () => {
   await page.goto(`${app}/realtime`);
   await page.getByLabel('URL', { exact: true }).fill(`${target.replace('http', 'ws')}/ws`);
@@ -132,7 +191,7 @@ it('exchanges WebSocket messages', async () => {
 
 it('fits every page on a phone and raises no script errors', async () => {
   const { p } = await open({ theme: 'light', width: 390 });
-  for (const path of ['/', '/api-testing', '/collections', '/collection-runner', '/performance', '/contracts', '/realtime', '/environments', '/settings', '/reports', '/execution-history', '/api-comparator', '/api-comparator-multicase', '/test-suites', '/curl-matcher', '/mock-server', '/api-documentation', '/json-beautifier', '/json-encoder']) {
+  for (const path of ['/', '/api-testing', '/collections', '/collection-runner', '/performance', '/contracts', '/permission-tests', '/schedules', '/run-comparison', '/realtime', '/environments', '/settings', '/reports', '/execution-history', '/api-comparator', '/api-comparator-multicase', '/test-suites', '/curl-matcher', '/mock-server', '/api-documentation', '/json-beautifier', '/json-encoder']) {
     await p.goto(app + path, { waitUntil: 'networkidle' });
     expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} is wider than the screen`).toBeLessThanOrEqual(1);
   }

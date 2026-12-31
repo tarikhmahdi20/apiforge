@@ -34,6 +34,19 @@ export async function OPTIONS() {
   });
 }
 
+const KEEP_HITS = 1000;
+let hits = 0;
+/** A busy mock would otherwise fill the audit log without limit. */
+async function trimHits(workspaceId: string) {
+  const where = { workspaceId, action: 'MOCK_HIT' };
+  const oldest = await prisma.auditLog.findFirst({ where, orderBy: { createdAt: 'desc' }, skip: KEEP_HITS, select: { createdAt: true } });
+  if (oldest) await prisma.auditLog.deleteMany({ where: { ...where, createdAt: { lte: oldest.createdAt } } });
+}
+
+/** For a value placed inside a JSON string; numbers and plain words are unchanged. */
+const escapeJson = (v: string) => JSON.stringify(v).slice(1, -1);
+const escapeMarkup = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function matchRoutePattern(
   routePattern: string,
   actualPath: string
@@ -120,14 +133,16 @@ async function handleMockRequest(
       templateVars[`query.${k}`] = v;
     });
 
-    const interpolatedBody = replaceVariables(matchedMock.responseBody || '', templateVars);
+    const headers = new Headers({ 'Access-Control-Allow-Origin': '*' });
+    for (const [k, v] of Object.entries((matchedMock.responseHeaders as Record<string, string>) || {})) headers.set(k, String(v));
+    if (!headers.has('content-type')) headers.set('Content-Type', 'application/json');
+    const ct = headers.get('content-type')!.toLowerCase();
+    // Mocks share the app's origin. The sandbox gives a mocked page an origin of its own, so its scripts cannot call the APIForge API.
+    headers.append('Content-Security-Policy', 'sandbox allow-scripts allow-forms');
+    headers.set('X-Content-Type-Options', 'nosniff');
 
-    const headers: Record<string, string> = {
-      'Access-Control-Allow-Origin': '*',
-      ...((matchedMock.responseHeaders as Record<string, string>) || {
-        'Content-Type': 'application/json',
-      }),
-    };
+    const escape = /json/.test(ct) ? escapeJson : /html|xml|svg/.test(ct) ? escapeMarkup : (v: string) => v;
+    const interpolatedBody = replaceVariables(matchedMock.responseBody || '', Object.fromEntries(Object.entries(templateVars).map(([k, v]) => [k, escape(v)])));
 
     // Record mock hit asynchronously in AuditLog
     prisma.auditLog
@@ -145,28 +160,12 @@ async function handleMockRequest(
           },
         },
       })
+      .then(() => (++hits % 100 === 0 ? trimHits(matchedMock!.workspaceId) : undefined))
       .catch(() => {});
 
-    const ct = (headers['Content-Type'] || headers['content-type'] || 'application/json').toLowerCase();
-    if (ct.includes('application/json')) {
-      try {
-        const parsedJson = JSON.parse(interpolatedBody);
-        return NextResponse.json(parsedJson, {
-          status: matchedMock.statusCode,
-          headers,
-        });
-      } catch {
-        return new Response(interpolatedBody, {
-          status: matchedMock.statusCode,
-          headers,
-        });
-      }
-    }
-
-    return new Response(interpolatedBody, {
-      status: matchedMock.statusCode,
-      headers,
-    });
+    // These statuses must not carry a body; Response throws if one is passed.
+    const bodyless = [204, 205, 304].includes(matchedMock.statusCode);
+    return new Response(bodyless ? null : interpolatedBody, { status: matchedMock.statusCode, headers });
   } catch (error) {
     return errorResponse(error);
   }

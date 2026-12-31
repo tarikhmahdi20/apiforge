@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
-import { compareResponses, compareObjects, DiffItem } from '@/lib/diff-engine';
+import { compareResponses, compareObjects } from '@/lib/diff-engine';
+import { parityVerdict } from '@/lib/parity-verdict';
+import { RunError } from '@/lib/errors';
+import { effectiveAuth } from '@/lib/inheritance';
+import { isMutating } from '@/lib/run-service';
 import { replaceVariables } from '@/lib/variable-replacer';
 import { buildCurlFromRequest } from '@/lib/curl-parser';
-import { loadEnvironmentVariablesMap } from '@/lib/http-dispatcher';
+import { loadEnvironment } from '@/lib/http-dispatcher';
 import { hasHeader, sendHttp } from '@/lib/http/transport';
 import { applyAuth } from '@/lib/http/auth';
 import { buildBody } from '@/lib/http/body';
@@ -279,87 +283,6 @@ async function dispatchEndpoint(
   };
 }
 
-function computeParityVerdict(
-  baselineStatus: number,
-  targetStatus: number,
-  baselineBody: any,
-  targetBody: any,
-  diffs: DiffItem[] = []
-): { verdict: string; badgeClass: string; findingAudit: string } {
-  const isExactStatus = baselineStatus === targetStatus && baselineStatus > 0;
-  const is2xx =
-    baselineStatus >= 200 && baselineStatus < 300 && targetStatus >= 200 && targetStatus < 300;
-  const isBothError = baselineStatus >= 400 && targetStatus >= 400;
-
-  const criticalBodyDiffs = diffs.filter(
-    (d) => d.severity === 'CRITICAL' && d.type !== 'STATUS_DIFF'
-  );
-  const warningDiffs = diffs.filter((d) => d.severity === 'WARNING');
-
-  const bStr =
-    typeof baselineBody === 'object' ? JSON.stringify(baselineBody) : String(baselineBody ?? '');
-  const tStr =
-    typeof targetBody === 'object' ? JSON.stringify(targetBody) : String(targetBody ?? '');
-  const bodyEqual = bStr === tStr;
-
-  if (isExactStatus && (bodyEqual || (criticalBodyDiffs.length === 0 && warningDiffs.length === 0))) {
-    return {
-      verdict: 'EXACT MATCH',
-      badgeClass: 'v-exact',
-      findingAudit: `Status ${baselineStatus}, identical response structure & values`,
-    };
-  }
-
-  if (is2xx) {
-    if (criticalBodyDiffs.length > 0) {
-      const samplePaths = criticalBodyDiffs
-        .slice(0, 3)
-        .map((d) => d.path)
-        .join(', ');
-      return {
-        verdict: 'SCHEMA DRIFT',
-        badgeClass: 'v-parity',
-        findingAudit: `Both returned HTTP ${targetStatus}, but ${criticalBodyDiffs.length} critical schema/type diff(s) found (${samplePaths})`,
-      };
-    }
-
-    return {
-      verdict: 'SEMANTIC MATCH',
-      badgeClass: 'v-semantic',
-      findingAudit: `Status ${targetStatus} compliant (${warningDiffs.length} non-breaking value variation(s))`,
-    };
-  }
-
-  if (isBothError) {
-    if (baselineStatus === targetStatus && criticalBodyDiffs.length === 0) {
-      return {
-        verdict: 'ERROR PARITY',
-        badgeClass: 'v-parity',
-        findingAudit: `Both returned HTTP ${targetStatus} with aligned error schema`,
-      };
-    }
-    return {
-      verdict: 'ERROR PARITY',
-      badgeClass: 'v-parity',
-      findingAudit: `Both returned client/server error (Baseline=${baselineStatus}, Target=${targetStatus})`,
-    };
-  }
-
-  if (targetStatus === 0 || baselineStatus === 0) {
-    return {
-      verdict: 'STATUS MISMATCH',
-      badgeClass: 'v-mismatch',
-      findingAudit: `Connection/Network error: Baseline=${baselineStatus || 'ERR'} vs Target=${targetStatus || 'ERR'}`,
-    };
-  }
-
-  return {
-    verdict: 'STATUS MISMATCH',
-    badgeClass: 'v-mismatch',
-    findingAudit: `HTTP Status divergence: Baseline=${baselineStatus} vs Target=${targetStatus}`,
-  };
-}
-
 function cleanPath(rawUrl: string): string {
   try {
     const cleanedVars = rawUrl.replace(/\{\{[^}]+\}\}/g, 'http://placeholder.local');
@@ -435,6 +358,7 @@ export async function POST(req: Request) {
       inMemoryTargetRequests = null,
       allowSelfSignedSsl = false,
       timeoutMs = 20000,
+      confirmProduction = false,
     } = await req.json();
 
     const headersList =
@@ -447,7 +371,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const [baselineCol, targetCols, baseEnvVars, targetEnvVars] = await Promise.all([
+    const [baselineCol, targetCols, baseEnv, targetEnv] = await Promise.all([
       prisma.collection.findUnique({
         where: { id: baselineCollectionId },
         include: { requests: { orderBy: { order: 'asc' } }, folders: true },
@@ -456,9 +380,11 @@ export async function POST(req: Request) {
         where: { id: { in: targetCollectionIds } },
         include: { requests: { orderBy: { order: 'asc' } }, folders: true },
       }),
-      loadEnvironmentVariablesMap(baselineEnvironmentId),
-      loadEnvironmentVariablesMap(targetEnvironmentId),
+      loadEnvironment(baselineEnvironmentId),
+      loadEnvironment(targetEnvironmentId),
     ]);
+    const baseEnvVars = baseEnv?.variables ?? {};
+    const targetEnvVars = targetEnv?.variables ?? {};
 
     if (!baselineCol) {
       return NextResponse.json({ error: 'Baseline collection not found' }, { status: 404 });
@@ -467,15 +393,16 @@ export async function POST(req: Request) {
     if (Array.isArray(inMemoryTargetRequests) && inMemoryTargetRequests.length > 0 && targetCols.length > 0) {
       targetCols[0].requests = inMemoryTargetRequests;
     }
+    for (const col of [baselineCol, ...targetCols]) {
+      col.requests = col.requests.map((r) => ({ ...r, auth: effectiveAuth(r.auth, col, r.folderId) }));
+    }
 
     const diffResults: any[] = [];
     let totalMatched = 0;
     let totalDiffs = 0;
     const isLiveExecution = runLive !== false;
 
-    for (const targetCol of targetCols) {
-      const targetCustomConfig = targetCustomizations?.[targetCol.id] || targetCustomizations;
-
+    const pairings = targetCols.map((targetCol) => {
       // 1-to-1 Pairing between baselineCol.requests and targetCol.requests
       const claimedTargetIds = new Set<string>();
       const pairs: Array<{ baseReq: any | null; targetReq: any | null }> = [];
@@ -518,6 +445,21 @@ export async function POST(req: Request) {
           pairs.push({ baseReq: null, targetReq: tr });
         }
       }
+      return { targetCol, pairs };
+    });
+
+    // Checked before anything is sent: only matched pairs are executed, each side against its own environment.
+    if (isLiveExecution && !confirmProduction) {
+      const sent = pairings.flatMap(({ pairs }) => pairs.filter((p) => p.baseReq && p.targetReq));
+      const risky = [[baseEnv, sent.map((p) => p.baseReq)], [targetEnv, sent.map((p) => p.targetReq)]] as const;
+      for (const [env, requests] of risky) {
+        const count = env?.isProduction ? requests.filter((r) => isMutating(r.method || 'GET')).length : 0;
+        if (count) throw new RunError(`"${env!.name}" is a production environment and this comparison sends ${count} state-changing request(s) to it.`, 412, 'PRODUCTION_CONFIRMATION_REQUIRED');
+      }
+    }
+
+    for (const { targetCol, pairs } of pairings) {
+      const targetCustomConfig = targetCustomizations?.[targetCol.id] || targetCustomizations;
 
       const BATCH_SIZE = 8;
       for (let i = 0; i < pairs.length; i += BATCH_SIZE) {
@@ -662,18 +604,8 @@ export async function POST(req: Request) {
                 { mode: mode as any, ignoredFields, compareHeaders }
               );
 
-              const verdictInfo = computeParityVerdict(
-                baselineRes.statusCode,
-                targetRes.statusCode,
-                baselineRes.body,
-                targetRes.body,
-                comparison.diffs
-              );
-
-              const isMatch =
-                verdictInfo.verdict === 'EXACT MATCH' ||
-                verdictInfo.verdict === 'SEMANTIC MATCH' ||
-                (comparison.isMatch && baselineRes.statusCode === targetRes.statusCode && baselineRes.statusCode > 0);
+              const verdictInfo = parityVerdict(baselineRes.statusCode, targetRes.statusCode, comparison);
+              const isMatch = verdictInfo.matched;
 
               if (isMatch) totalMatched++;
               else totalDiffs++;
@@ -868,7 +800,7 @@ export async function POST(req: Request) {
           runLive: isLiveExecution,
           matchRate,
         },
-        diffs: redact(diffResults),
+        diffs: redact(diffResults, [...(baseEnv?.secretValues ?? []), ...(targetEnv?.secretValues ?? []), baselineToken, targetToken].filter(Boolean)),
       },
     });
 

@@ -30,6 +30,10 @@ import {
   CopyPlus,
   RotateCcw,
   Sliders,
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  KeyRound,
 } from 'lucide-react';
 import { downloadFile } from '@/lib/report-downloader';
 import {
@@ -38,10 +42,12 @@ import {
   exportToCurlScript,
   exportToApiForgeJson,
 } from '@/lib/collection-exporter';
-import { buildCurlFromRequest, parseCurlCommand } from '@/lib/curl-parser';
+import { authAfterCurlEdit, buildCurlFromRequest, parseCurlCommand } from '@/lib/curl-parser';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { api, withConfirmation } from '@/lib/client-api';
 import CodeEditor from '@/components/CodeEditor';
+import SharedSettingsDialog, { type SharedSettingsTarget } from '@/components/SharedSettingsDialog';
 import CurlRequestEditorModal, { EditableEndpointModel } from '@/components/CurlRequestEditorModal';
 
 function CollectionsStudioInner() {
@@ -75,6 +81,9 @@ function CollectionsStudioInner() {
 
   // Export Dropdown
   const [exportDropdownColId, setExportDropdownColId] = useState<string | null>(null);
+
+  const [sharedTarget, setSharedTarget] = useState<SharedSettingsTarget | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
 
   // Filters inside Selected Collection
   const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('ALL');
@@ -278,6 +287,23 @@ function CollectionsStudioInner() {
     }
   };
 
+  /** Moves an endpoint to the place of another one that is currently shown. The rest keeps its order. */
+  const moveRequest = async (id: string, beforeOrAfter: string | undefined) => {
+    if (!selectedCollection || !beforeOrAfter || id === beforeOrAfter) return;
+    const ids: string[] = selectedCollection.requests.map((r: any) => r.id);
+    const [from, to] = [ids.indexOf(id), ids.indexOf(beforeOrAfter)];
+    if (from < 0 || to < 0) return;
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    const byId = new Map(selectedCollection.requests.map((r: any) => [r.id, r]));
+    setCollections((prev) => prev.map((c) => (c.id === selectedCollection.id ? { ...c, requests: ids.map((x) => byId.get(x)) } : c)));
+    try {
+      await api(`/api/collections/${selectedCollection.id}/order`, { requestIds: ids }, 'PUT');
+    } catch (err: any) {
+      toast.error('Could not save the order', err.message);
+      triggerCollectionsRefresh();
+    }
+  };
+
   // Inline Editable cURL Helpers
   const getGeneratedCurlForReq = (req: any) =>
     buildCurlFromRequest({
@@ -355,34 +381,37 @@ function CollectionsStudioInner() {
 
     setRunningEndpointId(req.id);
     try {
-      const res = await fetch('/api/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await withConfirmation(confirm, (flags) =>
+        api('/api/execute', {
+          ...flags,
+          workspaceId: activeWorkspaceId,
           method: parsed.method,
           url: parsed.url,
           headers: parsed.headers,
           queryParams: parsed.queryParams,
           bodyType: parsed.bodyType,
           body: parsed.body,
-          auth: parsed.auth,
+          auth: authAfterCurlEdit(parsed, req.auth),
+          collectionId: req.collectionId,
+          folderId: req.folderId,
+          settings: req.settings,
           preScript: req.preScript || '',
           postScript: req.postScript || '',
           assertions: req.assertions || [],
           environmentId: activeEnvironmentId || undefined,
           allowSelfSignedSsl: settings.allowSelfSignedSsl,
           timeoutMs: settings.defaultTimeoutMs,
-        }),
-      });
-      const data = await res.json();
+        })
+      );
+      if (!data) return;
       setRunResults((prev) => ({
         ...prev,
         [req.id]: {
-          url: data.resolvedUrl || parsed.url,
+          url: data.finalUrl || parsed.url,
           statusCode: data.statusCode,
           responseTime: data.responseTime,
           responseSize: data.responseSize,
-          status: data.statusCode >= 200 && data.statusCode < 400 ? 'PASSED' : 'FAILED',
+          status: data.status,
           assertions: data.assertions || [],
           requestData: { headers: parsed.headers, body: parsed.body },
           responseData: { body: data.body, headers: data.headers },
@@ -416,6 +445,7 @@ function CollectionsStudioInner() {
       preScript: req.preScript || '',
       postScript: req.postScript || '',
       assertions: Array.isArray(req.assertions) ? req.assertions : [],
+      settings: req.settings || {},
     });
   };
 
@@ -462,6 +492,7 @@ function CollectionsStudioInner() {
           preScript: req.preScript || '',
           postScript: req.postScript || '',
           assertions: req.assertions || [],
+          settings: req.settings || {},
         }),
       });
       if (!res.ok) throw new Error('Clone failed');
@@ -492,22 +523,26 @@ function CollectionsStudioInner() {
   };
 
   // In-Page Runner Handlers
+  const runRequests = (requestIds: string[]) =>
+    withConfirmation(confirm, (flags) =>
+      api('/api/runner', {
+        ...flags,
+        workspaceId: activeWorkspaceId,
+        collectionId: selectedCollection?.id,
+        requestIds,
+        environmentId: activeEnvironmentId || undefined,
+        forceToken: forceToken.trim() || undefined,
+        allowSelfSignedSsl: settings.allowSelfSignedSsl,
+        timeoutMs: settings.defaultTimeoutMs,
+        blockDestructive: settings.prodProtection && settings.blockDestructive,
+      })
+    );
   const handleRunAll = async (targetRequests: any[]) => {
     if (!selectedCollection || targetRequests.length === 0) return;
     setIsRunningAll(true);
     try {
-      const res = await fetch('/api/runner', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workspaceId: activeWorkspaceId,
-          collectionId: selectedCollection.id,
-          requestIds: targetRequests.map((r) => r.id),
-          environmentId: activeEnvironmentId || undefined,
-          forceToken: forceToken.trim() || undefined,
-        }),
-      });
-      const data = await res.json();
+      const data = await runRequests(targetRequests.map((r) => r.id));
+      if (!data) return;
       if (data.success && data.testRun) {
         const resultsMap: Record<string, any> = {};
         (data.testRun.results || []).forEach((r: any) => {
@@ -540,18 +575,8 @@ function CollectionsStudioInner() {
     if (!selectedCollection || !req.id) return;
     setRunningEndpointId(req.id);
     try {
-      const res = await fetch('/api/runner', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workspaceId: activeWorkspaceId,
-          collectionId: selectedCollection.id,
-          requestIds: [req.id],
-          environmentId: activeEnvironmentId || undefined,
-          forceToken: forceToken.trim() || undefined,
-        }),
-      });
-      const data = await res.json();
+      const data = await runRequests([req.id]);
+      if (!data) return;
       if (data.success && data.testRun && data.testRun.results?.[0]) {
         const r = data.testRun.results[0];
         setRunResults((prev) => ({ ...prev, [req.id]: r }));
@@ -700,6 +725,8 @@ function CollectionsStudioInner() {
           </div>
         </div>
       )}
+
+      {sharedTarget && <SharedSettingsDialog target={sharedTarget} onClose={() => setSharedTarget(null)} onSaved={() => { setSharedTarget(null); triggerCollectionsRefresh(); }} />}
 
       {/* Create Folder Modal */}
       {showFolderModal && selectedCollection && (
@@ -921,6 +948,13 @@ function CollectionsStudioInner() {
               >
                 <FolderPlus size={13} color="var(--warning)" /> + Folder
               </button>
+              <button
+                type="button"
+                onClick={() => setSharedTarget({ kind: 'collection', ...selectedCollection })}
+                className="btn btn-secondary btn-sm text-xs"
+              >
+                <KeyRound size={13} /> Shared auth &amp; scripts
+              </button>
             </div>
           </div>
 
@@ -1029,6 +1063,15 @@ function CollectionsStudioInner() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => setSharedTarget({ kind: 'folder', ...folder })}
+                      aria-label={`Shared auth and scripts of folder ${folder.name}`}
+                      title={`Shared auth and scripts of folder ${folder.name}`}
+                      className="p-1 text-[color:var(--text-dim)] hover:text-[color:var(--text-main)] transition-colors"
+                    >
+                      <KeyRound size={12} />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleDeleteFolder(folder)}
                       title={`Delete folder ${folder.name}`}
                       className="p-1 text-[color:var(--text-dim)] hover:text-red-400 transition-colors"
@@ -1090,7 +1133,7 @@ function CollectionsStudioInner() {
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
-              {filteredRequests.map((req: any) => {
+              {filteredRequests.map((req: any, index: number) => {
                 const result = runResults[req.id];
                 const isResultOpen = !!expandedResults[req.id];
                 const isCurlOpen = !!expandedCurlIds[req.id];
@@ -1104,6 +1147,15 @@ function CollectionsStudioInner() {
                 return (
                   <div
                     key={req.id}
+                    role="group"
+                    aria-label={req.name}
+                    onDragOver={(e) => draggedId && e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (draggedId) moveRequest(draggedId, req.id);
+                      setDraggedId(null);
+                    }}
+                    style={{ opacity: draggedId === req.id ? 0.5 : 1 }}
                     className={`p-3 sm:p-4 rounded-xl bg-[color:var(--bg-inset)] border flex flex-col gap-2.5 max-w-full overflow-hidden transition-all ${
                       isCurlOpen
                         ? 'border-indigo-500 ring-1 ring-indigo-500/30'
@@ -1115,6 +1167,11 @@ function CollectionsStudioInner() {
                     {/* Main Endpoint Row */}
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                       <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+                        <span className="inline-flex items-center shrink-0">
+                          <span draggable onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; setDraggedId(req.id); }} onDragEnd={() => setDraggedId(null)} title="Drag to change the run order" className="cursor-grab text-[color:var(--text-dim)]"><GripVertical size={14} /></span>
+                          <button type="button" className="icon-btn" style={{ width: 22, height: 22 }} aria-label={`Move ${req.name} up`} disabled={index === 0} onClick={() => moveRequest(req.id, filteredRequests[index - 1]?.id)}><ArrowUp size={12} /></button>
+                          <button type="button" className="icon-btn" style={{ width: 22, height: 22 }} aria-label={`Move ${req.name} down`} disabled={index === filteredRequests.length - 1} onClick={() => moveRequest(req.id, filteredRequests[index + 1]?.id)}><ArrowDown size={12} /></button>
+                        </span>
                         <span className={`badge badge-${(req.method || 'GET').toLowerCase()} shrink-0`}>
                           {req.method}
                         </span>

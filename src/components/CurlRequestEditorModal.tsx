@@ -14,10 +14,12 @@ import {
   Trash2,
   RefreshCw,
 } from 'lucide-react';
-import { parseCurlCommand, buildCurlFromRequest } from '@/lib/curl-parser';
+import { authAfterCurlEdit, buildCurlFromRequest, parseCurlCommand } from '@/lib/curl-parser';
 import CodeEditor from '@/components/CodeEditor';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { api, withConfirmation } from '@/lib/client-api';
+import { AuthEditor } from '@/components/tester/RequestEditors';
 
 export interface EditableEndpointModel {
   id?: string;
@@ -38,10 +40,12 @@ export interface EditableEndpointModel {
     key?: string;
     value?: string;
     in?: 'header' | 'query';
+    [option: string]: unknown;
   };
   preScript?: string;
   postScript?: string;
   assertions?: Array<{ type: string; target?: string; path?: string; operator: string; expected: string }>;
+  settings?: object;
 }
 
 interface CurlRequestEditorModalProps {
@@ -61,7 +65,7 @@ export default function CurlRequestEditorModal({
   onSaved,
   initialMode = 'curl',
 }: CurlRequestEditorModalProps) {
-  const { toast } = useToast();
+  const { toast, confirm } = useToast();
   const activeEnvironmentId = useAppStore((s) => s.activeEnvironmentId);
   const getActiveVariablesMap = useAppStore((s) => s.getActiveVariablesMap);
   const settings = useAppStore((s) => s.settings);
@@ -168,7 +172,8 @@ export default function CurlRequestEditorModal({
       setQueryParams(parsed.queryParams.map((q) => ({ key: q.key, value: q.value, enabled: q.enabled })));
       setBodyType(parsed.bodyType);
       setBody(parsed.body);
-      setAuth(parsed.auth || { type: 'none' });
+      const keptAuth = authAfterCurlEdit(parsed, auth) as EditableEndpointModel['auth'];
+      setAuth(keptAuth);
       if (!name || name === 'New Endpoint') {
         setName(parsed.name || `${parsed.method} ${parsed.url}`);
       }
@@ -179,7 +184,7 @@ export default function CurlRequestEditorModal({
         queryParams: parsed.queryParams.map((q) => ({ key: q.key, value: q.value, enabled: q.enabled })),
         bodyType: parsed.bodyType,
         body: parsed.body,
-        auth: parsed.auth || { type: 'none' },
+        auth: keptAuth,
       };
     }
     return { method, url, headers, queryParams, bodyType, body, auth };
@@ -212,6 +217,7 @@ export default function CurlRequestEditorModal({
         preScript,
         postScript,
         assertions,
+        settings: endpoint.settings,
       };
     }
     return {
@@ -228,6 +234,7 @@ export default function CurlRequestEditorModal({
       preScript,
       postScript,
       assertions,
+      settings: endpoint.settings,
     };
   };
 
@@ -281,17 +288,15 @@ export default function CurlRequestEditorModal({
     setTesting(true);
     setLiveResponse(null);
     try {
-      const res = await fetch('/api/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await withConfirmation(confirm, (flags) =>
+        api('/api/execute', {
           ...payload,
+          ...flags,
           environmentId: activeEnvironmentId,
           allowSelfSignedSsl: settings.allowSelfSignedSsl,
           timeoutMs: settings.defaultTimeoutMs,
-        }),
-      });
-      const data = await res.json();
+        })
+      );
       setLiveResponse(data);
     } catch (err: any) {
       toast.error('Execution Failed', err.message);
@@ -625,71 +630,7 @@ export default function CurlRequestEditorModal({
                 </div>
               )}
 
-              {builderSubTab === 'auth' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <select
-                    className="form-select"
-                    value={auth.type || 'none'}
-                    onChange={(e) => setAuth({ ...auth, type: e.target.value })}
-                    style={{ maxWidth: '240px' }}
-                  >
-                    <option value="none">No Auth</option>
-                    <option value="bearer">Bearer Token</option>
-                    <option value="basic">Basic Auth</option>
-                    <option value="apiKey">API Key</option>
-                  </select>
-
-                  {auth.type === 'bearer' && (
-                    <input
-                      className="form-input font-mono"
-                      placeholder="Bearer token or {{token}}"
-                      value={auth.token || ''}
-                      onChange={(e) => setAuth({ ...auth, token: e.target.value })}
-                    />
-                  )}
-                  {auth.type === 'basic' && (
-                    <div className="grid-cols-2">
-                      <input
-                        className="form-input"
-                        placeholder="Username"
-                        value={auth.username || ''}
-                        onChange={(e) => setAuth({ ...auth, username: e.target.value })}
-                      />
-                      <input
-                        type="password"
-                        className="form-input"
-                        placeholder="Password"
-                        value={auth.password || ''}
-                        onChange={(e) => setAuth({ ...auth, password: e.target.value })}
-                      />
-                    </div>
-                  )}
-                  {auth.type === 'apiKey' && (
-                    <div className="grid-cols-3">
-                      <input
-                        className="form-input font-mono"
-                        placeholder="Key name (e.g. X-API-Key)"
-                        value={auth.key || ''}
-                        onChange={(e) => setAuth({ ...auth, key: e.target.value })}
-                      />
-                      <input
-                        className="form-input font-mono"
-                        placeholder="Key value or {{apiKey}}"
-                        value={auth.value || ''}
-                        onChange={(e) => setAuth({ ...auth, value: e.target.value })}
-                      />
-                      <select
-                        className="form-select"
-                        value={auth.in || 'header'}
-                        onChange={(e) => setAuth({ ...auth, in: e.target.value as 'header' | 'query' })}
-                      >
-                        <option value="header">Send in Header</option>
-                        <option value="query">Send in Query Param</option>
-                      </select>
-                    </div>
-                  )}
-                </div>
-              )}
+              {builderSubTab === 'auth' && <AuthEditor tab={{ auth }} update={(patch) => patch.auth && setAuth(patch.auth)} inherit="From folder or collection" />}
 
               {builderSubTab === 'body' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

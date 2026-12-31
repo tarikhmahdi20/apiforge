@@ -1,0 +1,8 @@
+.git
+.next
+node_modules
+.env*
+.apiforge
+Extra File
+*.docx
+*.log

@@ -7,6 +7,7 @@ import { api } from '@/lib/client-api';
 import type { ContractChange, Severity } from '@/lib/testing/openapi';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import SpecTools from '@/components/SpecTools';
 
 interface Spec { id: string; name: string; version: string; createdAt: string }
 const LABEL: Record<Severity, [string, string]> = { breaking: ['Breaking', 'var(--danger)'], warning: ['Check', 'var(--warning)'], info: ['Compatible', 'var(--success)'] };
@@ -95,6 +96,7 @@ export default function ContractsPage() {
           ))}
         </section>
       </div>
+      {specs.length > 0 && <SpecTools specs={specs} workspaceId={workspaceId} />}
       {specs.length > 1 && (
         <section className="glass-card space-y-4" aria-label="Compare versions">
           <h2 style={{ fontSize: 14, fontWeight: 700 }}>Compare versions</h2>

@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { RunError } from './errors';
 import { replaceVariables } from './variable-replacer';
 import { evaluateAssertions, AssertionRule, AssertionResult } from './assertions-engine';
 import { executeScriptSandboxAsync } from './script-sandbox';
@@ -6,6 +7,9 @@ import { buildCurlFromRequest } from './curl-parser';
 import { hasHeader, removeHeader, sendHttp, setHeader, type Timings, type TransportResponse } from './http/transport';
 import { applyAuth, digestAuthorization, type AuthConfig } from './http/auth';
 import { buildBody } from './http/body';
+import { CookieJar } from './http/cookie-jar';
+import type { ExtractRule, RetryRule } from './request-settings';
+import { JSONPath } from 'jsonpath-plus';
 
 type KeyValue = { key: string; value: string; enabled?: boolean };
 
@@ -29,6 +33,13 @@ export interface DispatchRequestInput {
   baseUrlOverride?: string;
   globalHeadersOverride?: Record<string, string>;
   signal?: AbortSignal;
+  /** Scripts of the collection and folders; they run before the request's own. */
+  preScripts?: string[];
+  postScripts?: string[];
+  extract?: ExtractRule[];
+  retry?: RetryRule;
+  /** Share one jar between requests to keep a session. Without it, cookies last for this request only. */
+  jar?: CookieJar;
 }
 
 export interface ResponseCookie {
@@ -66,6 +77,8 @@ export interface DispatchRequestOutput {
   capturedVariables: Record<string, { value: string; source: string }>;
   logs: string[];
   error: string | null;
+  /** How often the request was sent, including retries. */
+  attempts: number;
 }
 
 export interface LoadedEnvironment {
@@ -78,7 +91,8 @@ export interface LoadedEnvironment {
 export async function loadEnvironment(environmentId?: string | null): Promise<LoadedEnvironment | null> {
   if (!environmentId) return null;
   const env = await prisma.environment.findUnique({ where: { id: environmentId }, include: { variables: true } });
-  if (!env) return null;
+  // Falling back to "no environment" would silently drop variables and the production safeguards.
+  if (!env) throw new RunError('The selected environment no longer exists. Choose another one.', 404, 'ENVIRONMENT_NOT_FOUND');
   const enabled = env.variables.filter((v) => v.enabled && v.key);
   return {
     name: env.name,
@@ -207,7 +221,50 @@ export function headerMap(headers: DispatchRequestInput['headers']): Record<stri
   return Object.fromEntries(rows.filter((h) => h && h.enabled !== false && h.key?.trim()).map((h) => [h.key.trim(), String(h.value ?? '')]));
 }
 
+/** Reads one value from a response, or undefined when it is not there. */
+function extractValue(rule: ExtractRule, res: { body: unknown; text: string; headers: Record<string, string>; cookies: ResponseCookie[] }): string | undefined {
+  let value: unknown;
+  if (rule.from === 'header') value = res.headers[rule.path.toLowerCase()];
+  else if (rule.from === 'cookie') value = res.cookies.find((c) => c.name === rule.path)?.value;
+  else if (rule.from === 'regex') {
+    const m = new RegExp(rule.path).exec(res.text);
+    value = m?.[1] ?? m?.[0];
+  } else if (res.body && typeof res.body === 'object') value = JSONPath({ path: rule.path, json: res.body, eval: 'safe' })?.[0];
+  return value === undefined || value === null ? undefined : typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+const wait = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal?.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done);
+  });
+
+/** Trying again cannot help when the request itself is wrong or not allowed. */
+const PERMANENT = new Set(['BLOCKED_TARGET', 'INVALID_URL']);
+
 export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<DispatchRequestOutput> {
+  const { retry, signal } = input;
+  const jar = input.jar ?? new CookieJar();
+  const logs: string[] = [];
+  for (let attempt = 1; ; attempt++) {
+    const out = await dispatchOnce({ ...input, jar });
+    logs.push(...out.logs);
+    const temporary = out.error ? !PERMANENT.has(out.statusText) : out.statusCode === 429 || out.statusCode >= 500;
+    const again = retry?.until === 'passed' ? !out.passed && !(out.error && !temporary) : temporary;
+    if (!retry || !again || attempt >= retry.attempts || signal?.aborted) return { ...out, logs, attempts: attempt };
+    logs.push(`[RETRY] Attempt ${attempt} of ${retry.attempts}: ${out.error ?? `HTTP ${out.statusCode}`}. Next try in ${retry.delayMs}ms.`);
+    await wait(retry.delayMs, signal);
+    if (signal?.aborted) return { ...out, logs, attempts: attempt };
+  }
+}
+
+async function dispatchOnce(input: DispatchRequestInput): Promise<Omit<DispatchRequestOutput, 'attempts'>> {
   let vars: Record<string, string> = { ...(await loadEnvironmentVariablesMap(input.environmentId)), ...(input.variables || {}) };
   const logs: string[] = [];
   const captured: DispatchRequestOutput['capturedVariables'] = {};
@@ -218,9 +275,10 @@ export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<
   let rawBody = input.body;
   let rawHeaders = headerMap(input.headers);
 
-  if (input.preScript?.trim()) {
+  for (const script of [...(input.preScripts ?? []), input.preScript ?? '']) {
+    if (!script.trim()) continue;
     const bodyText = typeof rawBody === 'string' ? rawBody : JSON.stringify(rawBody ?? '');
-    const pre = await executeScriptSandboxAsync(input.preScript, {
+    const pre = await executeScriptSandboxAsync(script, {
       variables: vars,
       requestName: input.name,
       request: { url: rawUrl, method, headers: rawHeaders, body: bodyText },
@@ -260,7 +318,9 @@ export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<
         timeoutMs: Math.max(1, input.timeoutMs || 30000),
         rejectUnauthorized: input.allowSelfSignedSsl !== true,
         followRedirects: input.followRedirects,
+        sensitiveHeaders: auth?.type === 'apiKey' && auth.key ? [String(auth.key)] : [],
         signal: input.signal,
+        jar: input.jar,
       });
     response = await send();
     if (auth?.type === 'digest' && response.status === 401) {
@@ -295,15 +355,22 @@ export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<
   const statusCode = response?.status ?? 0;
   const responseTime = response ? Math.round(response.timings.total) : Date.now() - started;
   const responseHeaders = response?.headers ?? {};
+  const cookies = (response?.setCookies || []).map(parseCookie);
+  if (response?.sentCookie) setHeader(resolvedHeaders, 'Cookie', response.sentCookie);
 
-  if (response) {
+  const extractFailures: AssertionResult[] = [];
+  const scripts = ['', ...(input.postScripts ?? []), input.postScript ?? ''];
+  for (const [i, script] of response ? scripts.entries() : []) {
+    if (i > 0 && !script.trim()) continue;
+    // The empty first pass only picks up tokens; the user's own extraction rules then win over it.
     const post = await executeScriptSandboxAsync(
-      input.postScript || '',
+      script,
       {
+        skipTokenCapture: i > 0,
         variables: vars,
         requestName: input.name,
-        request: { url: response.url, method, headers: resolvedHeaders, body: typeof displayBody === 'string' ? displayBody : JSON.stringify(displayBody ?? '') },
-        response: { statusCode, statusText: response.statusText, responseTime, headers: responseHeaders, body: responseText ?? '' },
+        request: { url: response!.url, method, headers: resolvedHeaders, body: typeof displayBody === 'string' ? displayBody : JSON.stringify(displayBody ?? '') },
+        response: { statusCode, statusText: response!.statusText, responseTime, headers: responseHeaders, body: responseText ?? '' },
         allowSelfSignedSsl: input.allowSelfSignedSsl,
       },
       true
@@ -312,6 +379,23 @@ export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<
     Object.assign(captured, post.capturedVariables);
     logs.push(...post.logs);
     scriptTests.push(...post.testResults);
+    if (i > 0) continue;
+    for (const rule of input.extract ?? []) {
+      let value: string | undefined;
+      let reason = 'not found in the response';
+      try {
+        value = extractValue(rule, { body: responseBody, text: responseText ?? '', headers: responseHeaders, cookies });
+      } catch (err: any) {
+        reason = err.message;
+      }
+      if (value !== undefined) {
+        vars = { ...vars, [rule.name]: value };
+        captured[rule.name] = { value, source: `${rule.from}: ${rule.path}` };
+      } else {
+        // Later requests would run with an old or empty value, so this has to be visible.
+        extractFailures.push({ rule: { type: 'extract', operator: 'exists', path: rule.path, expected: rule.name }, passed: false, actual: reason, message: `Failed: could not set {{${rule.name}}} from ${rule.from} "${rule.path}" (${reason})` });
+      }
+    }
   }
 
   const assertions: AssertionResult[] = [
@@ -321,6 +405,7 @@ export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<
           (input.assertions || []).map((a) => ({ ...a, expected: replaceVariables(String(a.expected ?? ''), vars) }))
         )
       : []),
+    ...extractFailures,
     ...scriptTests.map((t) => ({
       rule: { type: 'script', operator: 'pm.test', expected: t.name },
       passed: t.passed,
@@ -343,7 +428,7 @@ export async function dispatchHttpRequest(input: DispatchRequestInput): Promise<
     responseBody,
     responseText,
     responseBase64: binary && response!.body.length <= 5 * 1024 * 1024 ? response!.body.toString('base64') : null,
-    cookies: (response?.setCookies || []).map(parseCookie),
+    cookies,
     timings: response?.timings ?? null,
     redirects: response?.redirects ?? [],
     httpVersion: response?.httpVersion ?? '',

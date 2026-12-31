@@ -44,7 +44,17 @@
 
 - **AI Assistant (optional)**: explains responses, writes tests, reviews security. Works with Anthropic or any OpenAI-compatible service.
 
-- **Command Line**: run collections and suites in CI, with JUnit output.
+- **Test generation and coverage**: create valid and invalid requests from an OpenAPI document, and see which operations and responses your tests reach.
+
+- **Permission Tests**: send the same requests as different users and find anything they should not reach.
+
+- **Schedules and alerts**: run collections or suites automatically, with a webhook for Slack, Teams, Discord or your own service.
+
+- **Run comparison**: new failures, fixes and slower steps between two runs, plus flaky requests.
+
+- **Shared settings**: authentication and scripts on collections and folders, cookies kept through a run, retries and value extraction without scripts.
+
+- **Command Line**: run collections and suites in CI, with JUnit output, or offer them to an AI assistant over MCP.
 
 - **cURL Command Matcher**:
   - Instantly compare any two cURL commands for header, query parameter, payload, and URL differences.
@@ -176,7 +186,42 @@ npm run start
 
 APIForge listens on this computer only. Secrets are encrypted with a key in `.apiforge/master.key`. **Back up that file with the database**: without it, stored secrets cannot be read.
 
-`.env.example` lists every setting. To let other machines connect, set both `APIFORGE_ALLOWED_HOSTS` and `APIFORGE_ACCESS_TOKEN`, and serve the app over HTTPS. There are no user accounts yet.
+`.env.example` lists every setting. To let other machines connect, set `APIFORGE_ALLOWED_HOSTS` and either `APIFORGE_ACCESS_TOKEN` or `APIFORGE_USERS=on`, and serve the app over HTTPS.
+
+### Users and roles
+
+Set `APIFORGE_USERS=on`, restart, and give each person a token:
+
+```bash
+npm run users -- add "Rahim" tester
+```
+
+The browser asks for a user name and password: any name works, the password is the token. Then nobody gets in without a token, also not on this computer. `npm run users` lists the other commands.
+
+| Role | May |
+| :--- | :--- |
+| `viewer` | Look at everything except stored credentials. May not send requests or change anything |
+| `tester` | Everything except deleting workspaces or their whole history |
+| `admin` | Everything |
+
+Roles apply to all workspaces. There are no permissions per workspace.
+
+### Backup and restore
+
+```bash
+npm run db:backup
+npm run db:restore -- .apiforge/backups/FILE.dump --confirm apiforge_db
+```
+
+A restore first saves the current content, and changes nothing if it fails. Both need the PostgreSQL client tools.
+
+### Docker
+
+```bash
+POSTGRES_PASSWORD=ChooseOne docker compose up -d --build
+```
+
+The app is then on http://localhost:3000, from this computer only. The Docker files have not been tested yet.
 
 ### AI assistant
 
@@ -200,7 +245,15 @@ node bin/apiforge.mjs list
 node bin/apiforge.mjs run --collection "Users API" --env Staging --junit results.xml
 ```
 
-The exit code is 0 when everything passed, 1 for failures and 2 when the run could not start. `--help` lists all options. `.github/workflows/ci.yml` tests APIForge itself.
+The exit code is 0 when everything passed, 1 for failures and 2 when the run could not start. `--help` lists all options.
+
+To let an AI assistant that supports the Model Context Protocol run tests and read results, register this command with it:
+
+```bash
+node /path/to/apiforge/bin/apiforge.mjs mcp
+```
+
+It cannot confirm runs that change a production environment, and it does not receive response bodies. `.github/workflows/ci.yml` tests APIForge itself.
 
 ---
 
@@ -218,6 +271,8 @@ The exit code is 0 when everything passed, 1 for failures and 2 when the run cou
 | `npm run db:create` | Creates the database if it is missing |
 | `npm run db:deploy` | Applies migrations |
 | `npm run db:migrate` | Creates a migration during development |
+| `npm run db:backup`, `npm run db:restore` | Save and restore the database |
+| `npm run users` | Manages users and roles |
 | `npm run db:encrypt-secrets` | Encrypts secrets stored by older versions |
 | `npm run db:seed` | Adds sample data |
 

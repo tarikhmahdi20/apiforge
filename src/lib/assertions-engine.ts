@@ -12,12 +12,20 @@ export interface AssertionRule {
     | 'contains'
     | 'notContains'
     | 'lessThan'
+    | 'lessOrEqual'
     | 'greaterThan'
+    | 'greaterOrEqual'
+    | 'hasType'
+    | 'countEquals'
+    | 'countAtLeast'
+    | 'countAtMost'
     | 'exists'
     | 'notExists'
     | 'matches'
     | string;
   expected: string;
+  /** For a JSONPath that finds several values: check the first one (default), every one, or at least one. */
+  match?: 'first' | 'every' | 'any';
 }
 
 export interface AssertionResult {
@@ -25,6 +33,33 @@ export interface AssertionResult {
   passed: boolean;
   actual?: string;
   message: string;
+}
+
+/** Numeric comparison. Missing, empty and non-numeric values never satisfy one. */
+function compareNumbers(op: string, actual: unknown, expected: unknown): boolean | undefined {
+  const [a, b] = [actual, expected].map((v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN));
+  const known = !Number.isNaN(a) && !Number.isNaN(b);
+  if (op === 'lessThan') return known && a < b;
+  if (op === 'lessOrEqual') return known && a <= b;
+  if (op === 'greaterThan') return known && a > b;
+  if (op === 'greaterOrEqual') return known && a >= b;
+  return undefined;
+}
+
+const typeOf = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+const show = (v: unknown) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+function checkValue(op: string, value: unknown, expected: string): boolean {
+  const text = show(value);
+  switch (op) {
+    case 'equals': return text === expected;
+    case 'notEquals': return text !== expected;
+    case 'contains': return text.includes(expected);
+    case 'notContains': return !text.includes(expected);
+    case 'matches': return new RegExp(expected).test(text);
+    case 'hasType': return typeOf(value) === expected.trim() || (expected.trim() === 'integer' && Number.isInteger(value));
+    default: return compareNumbers(op, value, expected) ?? false;
+  }
 }
 
 export function evaluateAssertions(
@@ -46,22 +81,18 @@ export function evaluateAssertions(
       switch (typeNormalized) {
         case 'status': {
           actual = String(response.statusCode);
-          const numActual = response.statusCode;
-          const numExp = Number(rule.expected);
           if (op === 'equals') passed = actual === String(rule.expected).trim();
           else if (op === 'notEquals') passed = actual !== String(rule.expected).trim();
-          else if (op === 'lessThan') passed = !Number.isNaN(numExp) && numActual < numExp;
-          else if (op === 'greaterThan') passed = !Number.isNaN(numExp) && numActual > numExp;
           else if (op === 'contains') passed = actual.includes(rule.expected);
+          else passed = compareNumbers(op, response.statusCode, rule.expected) ?? false;
           break;
         }
 
         case 'responsetime': {
           actual = `${response.responseTime}ms`;
           const expectedMs = parseInt(rule.expected, 10);
-          if (op === 'lessThan') passed = response.responseTime < expectedMs;
-          else if (op === 'greaterThan') passed = response.responseTime > expectedMs;
-          else if (op === 'equals') passed = response.responseTime === expectedMs;
+          if (op === 'equals') passed = response.responseTime === expectedMs;
+          else passed = compareNumbers(op, response.responseTime, expectedMs) ?? false;
           break;
         }
 
@@ -95,21 +126,29 @@ export function evaluateAssertions(
             bodyObj && typeof bodyObj === 'object'
               ? JSONPath({ path: targetPath, json: bodyObj, eval: 'safe' })
               : [];
-          const hasMatch = Array.isArray(pathResult) && pathResult.length > 0 && pathResult[0] !== undefined;
-          actual = hasMatch
-            ? typeof pathResult[0] === 'object'
-              ? JSON.stringify(pathResult[0])
-              : String(pathResult[0])
-            : '';
+          const values: unknown[] = Array.isArray(pathResult) ? pathResult.filter((v) => v !== undefined) : [];
+          const hasMatch = values.length > 0;
+          actual = hasMatch ? show(values[0]) : '';
 
           if (op === 'exists') passed = hasMatch;
           else if (op === 'notExists') passed = !hasMatch;
-          else if (op === 'equals') passed = actual === rule.expected;
-          else if (op === 'notEquals') passed = actual !== rule.expected;
-          else if (op === 'contains') passed = actual.includes(rule.expected);
-          else if (op === 'notContains') passed = !actual.includes(rule.expected);
-          else if (op === 'greaterThan') passed = Number(actual) > Number(rule.expected);
-          else if (op === 'lessThan') passed = Number(actual) < Number(rule.expected);
+          else if (op.startsWith('count')) {
+            // A path to one array counts its items; a path such as $.items[*] counts what it found.
+            const count = values.length === 1 && Array.isArray(values[0]) ? values[0].length : values.length;
+            const numeric = { countEquals: 'equals', countAtLeast: 'greaterOrEqual', countAtMost: 'lessOrEqual' }[op];
+            actual = `${count} item(s)`;
+            passed = numeric === 'equals' ? String(rule.expected).trim() === String(count) : compareNumbers(numeric ?? '', count, rule.expected) ?? false;
+          } else if (!hasMatch) {
+            // "is less than 5" or "does not contain x" says something about a value, so there has to be one.
+            actual = 'nothing: the path does not exist in the response';
+          } else if (rule.match === 'every') {
+            const bad = values.findIndex((v) => !checkValue(op, v, String(rule.expected ?? '')));
+            passed = bad < 0;
+            actual = passed ? `${values.length} value(s)` : `${show(values[bad])} (value ${bad + 1} of ${values.length})`;
+          } else if (rule.match === 'any') {
+            passed = values.some((v) => checkValue(op, v, String(rule.expected ?? '')));
+            if (!passed) actual = `${values.length} value(s), none matching`;
+          } else passed = checkValue(op, values[0], String(rule.expected ?? ''));
           break;
         }
 
@@ -154,7 +193,8 @@ export function evaluateAssertions(
       return { rule, passed, actual, message: passed ? 'Passed: response matches JSON schema' : `Failed: JSON schema - ${actual}` };
     }
 
-    const targetLabel = rule.target || rule.path ? ` (${rule.target || rule.path})` : '';
+    const quantifier = typeNormalized === 'jsonpath' && rule.match && rule.match !== 'first' ? `, ${rule.match} value` : '';
+    const targetLabel = rule.target || rule.path ? ` (${rule.target || rule.path}${quantifier})` : '';
     return {
       rule,
       passed,

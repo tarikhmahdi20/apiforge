@@ -4,7 +4,7 @@ Audit date: 31 December 2026. Scope: the code at commit `34a908e`, and the worki
 
 ## Summary
 
-The original application had a wide feature set, but several features reported success without doing the work, and one flaw let any website run code on the user's computer. The critical and high findings below are fixed and covered by tests. Accounts, roles and several protocols are still missing.
+The original application had a wide feature set, but several features reported success without doing the work, and one flaw let any website run code on the user's computer. The critical and high findings below are fixed and covered by tests. Permissions per workspace, single sign-on and several protocols are still missing.
 
 ## Checks
 
@@ -12,13 +12,13 @@ The original application had a wide feature set, but several features reported s
 |---|---|---|
 | Type check and production build | Passed | Passed |
 | Lint | Not configured | 0 errors, 5 warnings |
-| Unit tests | None | 136 passed |
-| Integration tests (real server and PostgreSQL) | None | 32 passed |
-| Browser tests (Edge) | None | 9 passed |
+| Unit tests | None | 188 passed |
+| Integration tests (real server and PostgreSQL) | None | 59 passed |
+| Browser tests (Edge) | None | 13 passed |
 | `npm audit` | 14 vulnerabilities, 2 critical | 0 |
-| Database migrations | None (`db push` only) | 4, no drift from the schema |
+| Database migrations | None (`db push` only) | 6, no drift from the schema |
 
-The AI assistant was tested against a stub server only. No request was sent to a real AI provider.
+The AI assistant was tested against a stub server only. No request was sent to a real AI provider. The Docker files were written without Docker at hand and have not been built.
 
 ## Findings
 
@@ -49,11 +49,28 @@ The AI assistant was tested against a stub server only. No request was sent to a
 | 16 | The sidebar always said "PostgreSQL Connected". | Fixed: live check |
 | 17 | The light theme was unreadable in places, and seven pages were wider than a phone screen. | Fixed |
 
+### Second review
+
+A later review of the first round of fixes found these. Each has a test.
+
+| # | Finding | Status |
+|---|---|---|
+| 22 | The comparator called changed values a match in `EXACT` mode, and stored secrets unmasked. | Fixed |
+| 23 | The comparator and the cURL matcher sent state-changing requests to production without asking. | Fixed: same confirmation as everywhere else |
+| 24 | A suite silently skipped requests that had been deleted. | Fixed: the run fails and names them |
+| 25 | A folder run left out nested folders. | Fixed |
+| 26 | A run with a deleted environment went ahead without variables. | Fixed: refused with 404 |
+| 27 | A redirect to another site carried API-key headers along. | Fixed |
+| 28 | JSONPath checks could pass although the value was missing. | Fixed |
+| 29 | A mocked page ran on the origin of the app and could call its API. | Fixed: sandboxed, and request values are escaped |
+| 30 | Mocks with status 204 or 304 crashed. | Fixed |
+| 31 | Editing a request as cURL erased auth that cURL cannot show, such as OAuth or JWT. | Fixed |
+
 ### Open
 
 | # | Finding |
 |---|---|
-| 18 | There are no user accounts or roles. The `User` and `Report` tables exist but nothing uses them. Audit entries carry a fixed user name. |
+| 18 | Roles apply to all workspaces, and users are managed on the command line. The `Report` table exists but nothing uses it. Audit entries made before users existed carry a made-up name. |
 | 19 | Mock endpoints are matched by path and method across all workspaces. |
 | 20 | Several pages are single files of 600 to 1,600 lines (Collections, Environments, Comparator). |
 | 21 | Digest authentication and scripts are not available in load tests. |
@@ -68,6 +85,13 @@ The AI assistant was tested against a stub server only. No request was sent to a
 | Collections, folders, environments, search | Working |
 | Collection runner, data files, contract checks | Working |
 | Parity comparator, cURL matcher | Working |
+| Shared auth and scripts, cookies, retries, extraction | Working |
+| Test generation from OpenAPI, coverage | Working; `pattern` rules need an example value |
+| Permission tests, run comparison, flaky requests | Working |
+| Schedules, webhook alerts | Working while the server runs; tested against a stand-in webhook, not Slack or Teams |
+| Users and roles, backup and restore | Working |
+| MCP server | Working at protocol level; not tried with a real assistant |
+| Docker | Not tested |
 | Load, stress, spike and soak tests | Working, from one machine |
 | OpenAPI breaking-change check | Working |
 | Command line and CI workflow | Command line working; the workflow has not run on GitHub yet |

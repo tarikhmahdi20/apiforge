@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response';
+import { forViewer } from '@/lib/security/roles';
 import { prisma } from '@/lib/prisma';
-import { parseCurlCommand } from '@/lib/curl-parser';
+import { authAfterCurlEdit, parseCurlCommand } from '@/lib/curl-parser';
 
 export async function GET(req: Request) {
   try {
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
     if (!request) {
       return NextResponse.json({ error: 'Request not found' }, { status: 404 });
     }
-    return NextResponse.json(request);
+    return NextResponse.json(forViewer(req, request));
   } catch (error) {
     return errorResponse(error);
   }
@@ -140,7 +141,7 @@ export async function PUT(req: Request) {
         queryParams = parsed.queryParams;
         bodyType = parsed.bodyType;
         reqBody = parsed.body;
-        auth = parsed.auth || { type: 'none' };
+        auth = authAfterCurlEdit(parsed, (await prisma.apiRequest.findUnique({ where: { id }, select: { auth: true } }))?.auth);
       }
     }
 

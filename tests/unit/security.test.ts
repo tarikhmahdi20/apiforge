@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { roleAllows } from '@/lib/security/roles';
 import { evaluateRequest } from '@/lib/security/request-guard';
 import { redact, redactText, REDACTED } from '@/lib/security/redaction';
 import { decryptAuth, decryptSecret, encryptAuth, encryptSecret } from '@/lib/security/secrets';
@@ -74,4 +75,12 @@ describe('secret encryption', () => {
     expect(decryptAuth(auth)).toEqual({ type: 'basic', username: 'ann', password: 'pw' });
     expect(encryptAuth({ type: 'bearer', token: '{{token}}' }).token).toBe('{{token}}');
   });
+});
+
+describe('roles', () => {
+  it.each([
+    ['VIEWER', 'GET', '/api/runs', '', true], ['VIEWER', 'POST', '/api/runner', '', false], ['VIEWER', 'POST', '/api/specs/diff', '', true],
+    ['TESTER', 'POST', '/api/runner', '', true], ['TESTER', 'DELETE', '/api/history', '?id=1', true], ['TESTER', 'DELETE', '/api/history', '?clearAll=true', false], ['TESTER', 'POST', '/api/workspaces', '', true],
+    ['TESTER', 'DELETE', '/api/workspaces', '', false], ['TESTER', 'POST', '/api/system/clear-data', '', false], ['ADMIN', 'POST', '/api/system/clear-data', '', true], ['OWNER', 'GET', '/api/runs', '', false],
+  ])('%s %s %s%s: %s', (role, method, path, search, allowed) => expect(roleAllows(role, method, path, search)).toBe(allowed));
 });

@@ -1,8 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { dispatchHttpRequest, loadEnvironment } from './http-dispatcher';
+import { RunError } from './errors';
 import { redact } from './security/redaction';
 import { validateResponse } from './testing/openapi';
+import { CookieJar } from './http/cookie-jar';
+import { effectiveAuth, outerScripts, type InheritanceSource } from './inheritance';
+import { requestSettings } from './request-settings';
 
 export interface RunOptions {
   workspaceId?: string;
@@ -30,13 +34,18 @@ export interface RunOptions {
   blockDestructive?: boolean;
   /** Check every response against this stored OpenAPI document. */
   contractSpecId?: string;
+  /** Keep cookies from one request to the next, like a browser session. On unless set to false. */
+  keepCookies?: boolean;
 }
 
-export class RunError extends Error {
-  constructor(message: string, public status = 400, public code?: string, public details?: Record<string, unknown>) {
-    super(message);
-  }
+/** Loads what requests can inherit: auth and scripts of these collections and all their folders. */
+export async function loadInheritance(collectionIds: string[]): Promise<Map<string, InheritanceSource>> {
+  const select = { id: true, auth: true, preScript: true, postScript: true } as const;
+  const rows = await prisma.collection.findMany({ where: { id: { in: [...new Set(collectionIds)] } }, select: { ...select, folders: { select: { ...select, parentId: true } } } });
+  return new Map(rows.map((c) => [c.id, c]));
 }
+
+export { RunError };
 
 export const MAX_RUN_STEPS = 10_000;
 const MAX_STORED_BODY = 256 * 1024;
@@ -51,23 +60,26 @@ export async function prepareRun(options: RunOptions) {
   const environmentId = options.environmentId ?? suite?.environmentId;
 
   const include = { folder: true, collection: true } as const;
+  /** Requests a suite still lists although they were deleted. They fail the run instead of vanishing from it. */
+  let missingIds: string[] = [];
   let requests: Prisma.ApiRequestGetPayload<{ include: typeof include }>[] = [];
   if (ids.length > 0) {
     const rows = await prisma.apiRequest.findMany({ where: { id: { in: ids } }, include });
     const byId = new Map(rows.map((r) => [r.id, r]));
     requests = ids.flatMap((id) => byId.get(id) ?? []);
+    missingIds = ids.filter((id) => !byId.has(id));
   } else if (options.folderId || options.collectionId) {
     requests = await prisma.apiRequest.findMany({
-      where: options.folderId ? { folderId: options.folderId } : { collectionId: options.collectionId },
+      where: options.folderId ? { folderId: { in: await folderTree(options.folderId) } } : { collectionId: options.collectionId },
       include,
       orderBy: { order: 'asc' },
     });
   }
-  if (requests.length === 0) throw new RunError('No requests found to execute');
+  if (requests.length === 0) throw new RunError(missingIds.length ? 'Every request in this selection has been deleted' : 'No requests found to execute');
 
   const dataset = Array.isArray(options.datasetRows) ? options.datasetRows : [];
   const iterations = dataset.length || Math.max(1, Math.floor(Number(options.iterations) || 1));
-  const totalSteps = iterations * requests.length;
+  const totalSteps = iterations * requests.length + missingIds.length;
   if (totalSteps > MAX_RUN_STEPS) throw new RunError(`A run is limited to ${MAX_RUN_STEPS} steps; this one needs ${totalSteps}.`);
 
   const environment = await loadEnvironment(environmentId);
@@ -83,16 +95,21 @@ export async function prepareRun(options: RunOptions) {
   }
   const contract = options.contractSpecId ? await prisma.apiSpec.findUnique({ where: { id: options.contractSpecId } }) : null;
   if (options.contractSpecId && !contract) throw new RunError('API specification not found', 404);
-  return { suite, requests, dataset, iterations, totalSteps, environment, contract: contract?.document };
+  const inheritance = await loadInheritance(requests.map((r) => r.collectionId));
+  return { suite, requests, inheritance, missingIds, dataset, iterations, totalSteps, environment, contract: contract?.document };
 }
 
-/** Reads the per-request overrides, ignoring anything malformed. */
-export function requestSettings(raw: unknown): { timeoutMs?: number; followRedirects?: boolean } {
-  const s = (raw ?? {}) as Record<string, unknown>;
-  return {
-    timeoutMs: Number(s.timeoutMs) > 0 ? Math.min(600_000, Number(s.timeoutMs)) : undefined,
-    followRedirects: s.followRedirects === false ? false : undefined,
-  };
+/** A folder and everything nested in it. */
+async function folderTree(rootId: string): Promise<string[]> {
+  const root = await prisma.collectionFolder.findUnique({ where: { id: rootId }, select: { collectionId: true } });
+  if (!root) throw new RunError('Folder not found', 404);
+  const folders = await prisma.collectionFolder.findMany({ where: { collectionId: root.collectionId }, select: { id: true, parentId: true } });
+  const found = new Set([rootId]);
+  for (let size = 0; size !== found.size; ) {
+    size = found.size;
+    for (const f of folders) if (f.parentId && found.has(f.parentId)) found.add(f.id);
+  }
+  return [...found];
 }
 
 function truncateBody(body: any) {
@@ -103,9 +120,9 @@ function truncateBody(body: any) {
 export async function executeRun(
   options: RunOptions,
   prepared: Awaited<ReturnType<typeof prepareRun>>,
-  hooks: { signal?: AbortSignal; emit?: (event: string, payload: any) => void } = {}
+  hooks: { signal?: AbortSignal; scheduleId?: string; emit?: (event: string, payload: any) => void } = {}
 ) {
-  const { suite, requests, dataset, iterations, totalSteps, environment, contract } = prepared;
+  const { suite, requests, inheritance, missingIds, dataset, iterations, totalSteps, environment, contract } = prepared;
   const { signal } = hooks;
   const emit = hooks.emit ?? (() => {});
   const workspaceId = options.workspaceId || 'default-workspace-id';
@@ -114,6 +131,7 @@ export async function executeRun(
   const tokenVars = masterToken ? Object.fromEntries(TOKEN_KEYS.map((k) => [k, masterToken])) : {};
   let vars: Record<string, string> = { ...environment?.variables, ...options.initialVariables, ...tokenVars };
 
+  const jar = options.keepCookies === false ? undefined : new CookieJar();
   const results: any[] = [];
   const vaultHistory: any[] = [];
   let passedCount = 0;
@@ -123,6 +141,18 @@ export async function executeRun(
   let halted = false;
   const startedAt = Date.now();
   emit('init', { totalPlannedSteps: totalSteps, iterations, requestsPerIteration: requests.length });
+
+  for (const id of missingIds) {
+    step++;
+    failedCount++;
+    const result = {
+      apiRequestId: null, requestName: 'Deleted request', folderName: 'Ungrouped', url: '', method: 'GET', statusCode: 0, responseTime: 0, responseSize: 0, status: 'FAILED',
+      requestData: { deletedRequestId: id }, responseData: {}, assertions: [], error: `Request ${id} no longer exists. Remove it from the suite or add its replacement.`, capturedVariables: {},
+    };
+    results.push(result);
+    emit('step_result', { stepNumber: step, totalPlannedSteps: totalSteps, passedCount, failedCount, skippedCount, result, vault: vars });
+  }
+  if (missingIds.length && options.stopOnFailure) halted = true;
 
   for (let iteration = 0; iteration < iterations && !halted; iteration++) {
     const row = Object.fromEntries(Object.entries(dataset[iteration] ?? {}).map(([k, v]) => [k, String(v ?? '')]));
@@ -163,7 +193,12 @@ export async function executeRun(
         url = url.replace(/([?&](?:token|access_token|authToken|auth_token|jwt)=)[^&]*/gi, (_m, p) => p + encodeURIComponent(masterToken));
       }
 
+      const source = inheritance.get(saved.collectionId);
+      const settings = requestSettings(saved.settings);
       const out = await dispatchHttpRequest({
+        ...settings,
+        ...outerScripts(source, saved.folderId),
+        jar,
         name: saved.name,
         method: saved.method,
         url,
@@ -171,15 +206,14 @@ export async function executeRun(
         queryParams: saved.queryParams as any,
         bodyType: saved.bodyType,
         body: saved.body,
-        auth: masterToken && options.overrideAuthHeaders !== false ? { type: 'bearer', token: masterToken } : (saved.auth as any),
+        auth: masterToken && options.overrideAuthHeaders !== false ? { type: 'bearer', token: masterToken } : effectiveAuth(saved.auth, source, saved.folderId),
         preScript: saved.preScript,
         postScript: saved.postScript,
         assertions: saved.assertions as any,
         variables: { ...vars, ...row },
         globalHeadersOverride: headerOverrides,
         allowSelfSignedSsl: options.allowSelfSignedSsl,
-        timeoutMs: requestSettings(saved.settings).timeoutMs ?? options.timeoutMs,
-        followRedirects: requestSettings(saved.settings).followRedirects,
+        timeoutMs: settings.timeoutMs ?? options.timeoutMs,
         signal,
       });
 
@@ -222,7 +256,7 @@ export async function executeRun(
         responseSize: out.responseSize,
         status: out.passed ? 'PASSED' : 'FAILED',
         requestData: { url: out.finalUrl, method: out.method, headers: out.resolvedHeaders, body: out.resolvedBody ?? null, curl: out.generatedCurl, folder: folderName, iteration: iteration + 1 },
-        responseData: { statusCode: out.statusCode, headers: out.responseHeaders, body: truncateBody(out.responseBody), responseTime: out.responseTime, capturedVariables: out.capturedVariables, logs: out.logs },
+        responseData: { statusCode: out.statusCode, headers: out.responseHeaders, body: truncateBody(out.responseBody), responseTime: out.responseTime, capturedVariables: out.capturedVariables, logs: out.logs, attempts: out.attempts },
         assertions: out.assertions,
         error: out.error,
         capturedVariables: out.capturedVariables,
@@ -249,6 +283,9 @@ export async function executeRun(
     data: {
       workspaceId,
       suiteId: suite?.id ?? null,
+      // A hand-picked selection is not a run of the collection, so it is not comparable with one.
+      collectionId: suite || options.requestIds?.length ? null : requests[0].collectionId,
+      scheduleId: hooks.scheduleId ?? null,
       name: options.runName || `${suite ? 'Suite Run' : 'Collection Run'}: ${title} (${results.length} steps)`,
       type: suite ? 'SUITE' : 'COLLECTION',
       status: failedCount === 0 && !aborted ? 'COMPLETED' : 'FAILED',

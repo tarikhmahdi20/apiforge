@@ -47,6 +47,7 @@ import {
 } from '@/app/api-comparator/CollectionConfigStudio';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/components/ToastProvider';
+import { api, withConfirmation } from '@/lib/client-api';
 import JsonDiffViewer from '@/components/JsonDiffViewer';
 import CurlRequestEditorModal, { EditableEndpointModel } from '@/components/CurlRequestEditorModal';
 
@@ -75,7 +76,7 @@ interface ComparatorStudioProps {
 }
 
 export default function ComparatorStudio({ initialMode = 'single' }: ComparatorStudioProps) {
-  const { toast } = useToast();
+  const { toast, confirm } = useToast();
   const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
   const environments = useAppStore((s) => s.environments);
   const activeEnvironmentId = useAppStore((s) => s.activeEnvironmentId);
@@ -375,15 +376,8 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
       if (payload.targetCollectionIds.length === 0 && temporaryCollection) {
         payload.targetCollectionIds = [temporaryCollection.id];
       }
-      const res = await fetch('/api/comparator', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Parity comparison failed');
-      }
+      const data = await withConfirmation(confirm, (flags) => api('/api/comparator', { ...payload, ...flags }));
+      if (!data) return;
       setComparisonRun(data.comparisonRun);
       setExpandedDiffs({});
       toast.success(
@@ -412,6 +406,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
     setIsMultiCaseRunning(true);
     setMultiCaseResults({});
     const collected: Record<string, any> = {};
+    let confirmed = {};
 
     try {
       for (let i = 0; i < activeCases.length; i++) {
@@ -422,16 +417,14 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
           tToken: tc.targetTokenOverride,
           extraParams: tc.paramOverrides,
         });
-        const res = await fetch('/api/comparator', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+        // One confirmation covers every scenario of this matrix.
+        const data = await withConfirmation(confirm, (flags) => {
+          confirmed = { ...confirmed, ...flags };
+          return api('/api/comparator', { ...payload, ...confirmed });
         });
-        const data = await res.json();
-        if (data.success && data.comparisonRun) {
-          collected[tc.id] = data.comparisonRun;
-          setMultiCaseResults({ ...collected });
-        }
+        if (!data) return;
+        collected[tc.id] = data.comparisonRun;
+        setMultiCaseResults({ ...collected });
       }
       toast.success('Multi-Case Matrix Complete!', `Executed ${activeCases.length} parity scenarios.`);
     } catch (err: any) {
@@ -554,7 +547,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
       const v = (item.verdict || item.status || '').toUpperCase();
       if (filterVerdict === 'exact' && !v.includes('EXACT')) return false;
       if (filterVerdict === 'semantic' && !v.includes('SEMANTIC')) return false;
-      if (filterVerdict === 'drift' && !v.includes('SCHEMA') && !v.includes('ERROR')) return false;
+      if (filterVerdict === 'drift' && !v.includes('DRIFT') && !v.includes('ERROR')) return false;
       if (
         filterVerdict === 'mismatch' &&
         !v.includes('MISMATCH') &&
@@ -1190,7 +1183,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                         .map((tc) => {
                           const cell = row.perCase[tc.id];
                           const v = cell?.verdict || cell?.status || '-';
-                          const ok = v.includes('EXACT') || v.includes('SEMANTIC') || v.includes('ERROR PARITY');
+                          const ok = cell?.status === 'MATCHED';
                           return (
                             <td key={tc.id}>
                               <span className={`badge ${ok ? 'badge-passed' : 'badge-failed'}`}>
@@ -1342,7 +1335,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
                 { id: 'all', label: 'All' },
                 { id: 'exact', label: 'Exact Match' },
                 { id: 'semantic', label: 'Semantic Match' },
-                { id: 'drift', label: 'Schema Drift / Error Parity' },
+                { id: 'drift', label: 'Drift / Error Parity' },
                 { id: 'mismatch', label: 'Mismatch / Missing' },
                 { id: 'added', label: 'Added in Target' },
               ].map((ft) => (
@@ -1363,7 +1356,7 @@ export default function ComparatorStudio({ initialMode = 'single' }: ComparatorS
             {diffItems.map((item: any, idx: number) => {
               const isOpen = !!expandedDiffs[idx];
               const verdict = (item.verdict || item.status || '').toUpperCase();
-              const isGood = verdict.includes('EXACT') || verdict.includes('SEMANTIC');
+              const isGood = item.status === 'MATCHED';
 
               return (
                 <div

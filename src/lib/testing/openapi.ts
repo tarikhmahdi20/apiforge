@@ -12,8 +12,8 @@ export interface ContractChange {
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace'];
 
-interface Param { name: string; in: string; required: boolean; schema: any }
-interface Operation {
+export interface Param { name: string; in: string; required: boolean; schema: any; example?: unknown }
+export interface Operation {
   label: string;
   deprecated: boolean;
   params: Map<string, Param>;
@@ -27,7 +27,7 @@ export function assertOpenApiDocument(doc: any) {
   if (!doc.paths || typeof doc.paths !== 'object') throw new Error('The document has no "paths".');
 }
 
-function deref(doc: any, node: any): any {
+export function deref(doc: any, node: any): any {
   for (let i = 0; node?.$ref && i < 20; i++) {
     if (!String(node.$ref).startsWith('#/')) return {}; // external files are not loaded
     node = String(node.$ref).slice(2).split('/').reduce((o, k) => o?.[decodeURIComponent(k).replace(/~1/g, '/').replace(/~0/g, '~')], doc);
@@ -35,9 +35,14 @@ function deref(doc: any, node: any): any {
   return node ?? {};
 }
 
+/** Swagger 2 puts schema keywords directly on the parameter. */
+const inlineSchema = (p: any) => Object.fromEntries(
+  ['type', 'format', 'enum', 'items', 'default', 'pattern', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'multipleOf'].filter((k) => p[k] !== undefined).map((k) => [k, p[k]])
+);
+
 const contentSchemas = (content: any) => Object.fromEntries(Object.entries<any>(content || {}).map(([type, media]) => [type.split(';')[0].trim().toLowerCase(), media?.schema ?? {}]));
 
-function operations(doc: any): Map<string, Operation> {
+export function operations(doc: any): Map<string, Operation> {
   const result = new Map<string, Operation>();
   for (const [path, rawItem] of Object.entries<any>(doc.paths || {})) {
     const item = deref(doc, rawItem);
@@ -52,11 +57,11 @@ function operations(doc: any): Map<string, Operation> {
         const p = deref(doc, raw);
         if (p.in === 'body') body = { required: !!p.required, content: { 'application/json': p.schema ?? {} } };
         else if (p.in === 'formData') {
-          formFields[p.name] = { type: p.type, format: p.format, enum: p.enum };
+          formFields[p.name] = inlineSchema(p);
           if (p.required) requiredFields.push(p.name);
         } else if (p.name) {
           const name = p.in === 'header' ? p.name.toLowerCase() : p.name;
-          params.set(`${p.in}:${name}`, { name: p.name, in: p.in, required: !!p.required || p.in === 'path', schema: p.schema ?? { type: p.type, format: p.format, enum: p.enum, items: p.items } });
+          params.set(`${p.in}:${name}`, { name: p.name, in: p.in, required: !!p.required || p.in === 'path', schema: p.schema ?? inlineSchema(p), example: p.example ?? deref(doc, Object.values<any>(p.examples ?? {})[0]).value });
         }
       }
       if (Object.keys(formFields).length) {
@@ -89,7 +94,7 @@ function operations(doc: any): Map<string, Operation> {
 }
 
 /** Resolves $ref and folds allOf into one object schema. */
-function flatten(doc: any, schema: any, depth = 0): any {
+export function flatten(doc: any, schema: any, depth = 0): any {
   const s = deref(doc, schema);
   if (!Array.isArray(s.allOf) || depth > 10) return s;
   const { allOf, ...own } = s;
@@ -101,7 +106,7 @@ function flatten(doc: any, schema: any, depth = 0): any {
   }), {});
 }
 
-function typesOf(s: any): string[] {
+export function typesOf(s: any): string[] {
   const types = s.type ? [s.type].flat() : s.properties ? ['object'] : s.items ? ['array'] : [];
   return s.nullable && types.length ? [...types, 'null'] : types;
 }
@@ -286,7 +291,7 @@ const basePaths = (doc: any): string[] => {
 };
 
 /** Finds the operation for a real URL. Literal segments win over {parameters}. */
-function findOperation(doc: any, method: string, url: string) {
+export function findOperation(doc: any, method: string, url: string) {
   const pathname = new URL(url).pathname.replace(/\/+$/, '') || '/';
   const verb = method.toLowerCase();
   const candidates = Object.keys(doc.paths || {})

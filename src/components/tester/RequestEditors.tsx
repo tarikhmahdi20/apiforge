@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { AssertionRule } from '@/lib/assertions-engine';
 import CodeEditor from '@/components/CodeEditor';
+import { EXTRACT_SOURCES, MAX_ATTEMPTS, type ExtractRule } from '@/lib/request-settings';
 import type { RequestTab, Row } from './model';
 
 type Update = (patch: Partial<RequestTab>) => void;
@@ -65,9 +66,10 @@ const AUTH: Array<[type: string, label: string, fields: FieldDef[]]> = [
   ['awsv4', 'AWS Signature v4', [['accessKey', 'Access key ID'], ['secretKey', 'Secret access key', { secret: true }], ['sessionToken', 'Session token', { secret: true }], ['region', 'Region', { placeholder: 'us-east-1' }], ['service', 'Service', { placeholder: 'execute-api' }]]],
   ['oauth1', 'OAuth 1.0a', [['consumerKey', 'Consumer key'], ['consumerSecret', 'Consumer secret', { secret: true }], ['accessToken', 'Access token'], ['tokenSecret', 'Token secret', { secret: true }], ['signatureMethod', 'Signature method', { options: [['HMAC-SHA1', 'HMAC-SHA1'], ['HMAC-SHA256', 'HMAC-SHA256']] }]]],
 ];
-export const authLabel = (type: string) => AUTH.find(([t]) => t === type)?.[1] ?? type;
+export const authLabel = (type: string) => (type === 'inherit' ? 'Inherited' : null) ?? AUTH.find(([t]) => t === type)?.[1] ?? type;
 
-export function AuthEditor({ tab, update }: { tab: RequestTab; update: Update }) {
+/** `inherit` is the label of the option that takes over the auth of the level above; without it the option is not offered. */
+export function AuthEditor({ tab, update, inherit }: { tab: Pick<RequestTab, 'auth' | 'secretsRemoved'>; update: Update; inherit?: string }) {
   const { auth } = tab;
   const fields = AUTH.find(([t]) => t === auth.type)?.[2] ?? [];
   const defaults = (type: string) => Object.fromEntries((AUTH.find(([t]) => t === type)?.[2] ?? []).flatMap(([name, , o]) => (o?.options ? [[name, o.options[0][0]]] : [])));
@@ -75,6 +77,7 @@ export function AuthEditor({ tab, update }: { tab: RequestTab; update: Update })
     <div className="space-y-4">
       <label className="field" style={{ maxWidth: 260 }}>Type
         <select className="form-select" value={auth.type} onChange={(e) => update({ auth: { ...defaults(e.target.value), type: e.target.value } })}>
+          {inherit && <option value="inherit">{inherit}</option>}
           {AUTH.map(([type, label]) => <option key={type} value={type}>{label}</option>)}
         </select>
       </label>
@@ -195,15 +198,17 @@ export function BodyEditor({ tab, update, variables, onError }: { tab: RequestTa
 }
 
 const CHECKS: Record<string, { label: string; operators: string[]; path?: string }> = {
-  status: { label: 'Status code', operators: ['equals', 'notEquals', 'lessThan', 'greaterThan'] },
+  status: { label: 'Status code', operators: ['equals', 'notEquals', 'lessThan', 'greaterThan', 'lessOrEqual', 'greaterOrEqual'] },
   responseTime: { label: 'Response time (ms)', operators: ['lessThan', 'greaterThan'] },
   header: { label: 'Header', operators: ['exists', 'notExists', 'equals', 'notEquals', 'contains', 'notContains'], path: 'Header name' },
-  jsonpath: { label: 'JSONPath', operators: ['exists', 'notExists', 'equals', 'notEquals', 'contains', 'notContains', 'lessThan', 'greaterThan'], path: '$.data.id' },
+  jsonpath: { label: 'JSONPath', operators: ['exists', 'notExists', 'equals', 'notEquals', 'contains', 'notContains', 'matches', 'lessThan', 'greaterThan', 'lessOrEqual', 'greaterOrEqual', 'hasType', 'countEquals', 'countAtLeast', 'countAtMost'], path: '$.data.id' },
   bodyContains: { label: 'Body text', operators: ['contains', 'notContains'] },
   regex: { label: 'Body regex', operators: ['matches', 'notEquals'] },
   jsonSchema: { label: 'JSON Schema', operators: ['matches'] },
 };
-const OPERATORS: Record<string, string> = { equals: 'equals', notEquals: 'does not equal', lessThan: 'is less than', greaterThan: 'is greater than', exists: 'exists', notExists: 'does not exist', contains: 'contains', notContains: 'does not contain', matches: 'matches' };
+const OPERATORS: Record<string, string> = { equals: 'equals', notEquals: 'does not equal', lessThan: 'is less than', greaterThan: 'is greater than', exists: 'exists', notExists: 'does not exist', contains: 'contains', notContains: 'does not contain', matches: 'matches', lessOrEqual: 'is at most', greaterOrEqual: 'is at least', hasType: 'has type', countEquals: 'has exactly this many matches', countAtLeast: 'has at least this many matches', countAtMost: 'has at most this many matches' };
+const VALUE_TYPES = ['string', 'number', 'integer', 'boolean', 'array', 'object', 'null'];
+const MATCHES = { first: 'First match', every: 'Every match', any: 'Any match' };
 const checkKey = (type: string) => Object.keys(CHECKS).find((k) => k.toLowerCase() === String(type).toLowerCase()) ?? 'status';
 
 export function AssertionsEditor({ tab, update }: { tab: RequestTab; update: Update }) {
@@ -216,20 +221,72 @@ export function AssertionsEditor({ tab, update }: { tab: RequestTab; update: Upd
         const def = CHECKS[type];
         return (
           <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10, alignItems: 'center' }}>
-            <select className="form-select" aria-label="Check" value={type} onChange={(e) => set(i, { type: e.target.value, operator: CHECKS[e.target.value].operators[0], target: undefined, path: undefined, expected: '' })}>
+            <select className="form-select" aria-label="Check" value={type} onChange={(e) => set(i, { type: e.target.value, operator: CHECKS[e.target.value].operators[0], target: undefined, path: undefined, expected: '', match: undefined })}>
               {Object.entries(CHECKS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
             </select>
             {def.path && <input className="form-input font-mono" style={{ flex: '1 1 120px', width: 'auto' }} aria-label={def.label} placeholder={def.path} value={a.path ?? a.target ?? ''} onChange={(e) => set(i, { path: e.target.value, target: undefined })} />}
             <select className="form-select" aria-label="Condition" value={a.operator} onChange={(e) => set(i, { operator: e.target.value })}>
               {(def.operators.includes(a.operator) ? def.operators : [a.operator, ...def.operators]).map((o) => <option key={o} value={o}>{type === 'regex' && o === 'notEquals' ? 'does not match' : OPERATORS[o] ?? o}</option>)}
             </select>
-            {type !== 'jsonSchema' && !['exists', 'notExists'].includes(a.operator) && <input className="form-input font-mono" style={{ flex: '1 1 120px', width: 'auto' }} aria-label="Expected value" placeholder="Expected" value={a.expected ?? ''} onChange={(e) => set(i, { expected: e.target.value })} />}
+            {a.operator === 'hasType' && <select className="form-select" aria-label="Expected value" value={a.expected || ''} onChange={(e) => set(i, { expected: e.target.value })}>{!VALUE_TYPES.includes(a.expected ?? '') && <option value="">Choose a type</option>}{VALUE_TYPES.map((t) => <option key={t}>{t}</option>)}</select>}
+            {type === 'jsonpath' && !['exists', 'notExists'].includes(a.operator) && !a.operator.startsWith('count') && /\*|\.\.|\?|:/.test(a.path ?? a.target ?? '') && <select className="form-select" aria-label="Which matches" value={a.match ?? 'first'} onChange={(e) => set(i, { match: e.target.value as AssertionRule['match'] })}>{Object.entries(MATCHES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+            {type !== 'jsonSchema' && !['exists', 'notExists', 'hasType'].includes(a.operator) && <input className="form-input font-mono" style={{ flex: '1 1 120px', width: 'auto' }} aria-label="Expected value" placeholder="Expected" value={a.expected ?? ''} onChange={(e) => set(i, { expected: e.target.value })} />}
             <button type="button" className="icon-btn" aria-label="Remove check" onClick={() => update({ assertions: list.filter((_, j) => j !== i) })}><Trash2 size={13} /></button>
             {type === 'jsonSchema' && <div style={{ flexBasis: '100%' }}><CodeEditor value={a.expected ?? ''} onChange={(expected) => set(i, { expected })} language="json" label="JSON Schema" minHeight="120px" /></div>}
           </div>
         );
       })}
       <button type="button" className="btn btn-secondary btn-sm" onClick={() => update({ assertions: [...list, { type: 'status', operator: 'equals', expected: '200' }] })}><Plus size={13} /> Add check</button>
+    </div>
+  );
+}
+
+const PATH_HINT: Record<ExtractRule['from'], string> = { jsonpath: '$.data.token', header: 'X-Request-Id', cookie: 'session', regex: 'id=(\\d+)' };
+
+export function ExtractEditor({ tab, update }: { tab: RequestTab; update: Update }) {
+  const list = tab.settings.extract ?? [];
+  const save = (extract: ExtractRule[]) => update({ settings: { ...tab.settings, extract } });
+  const set = (i: number, patch: Partial<ExtractRule>) => save(list.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+  return (
+    <div>
+      {list.map((e, i) => (
+        <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+          <input className="form-input font-mono" style={{ flex: '1 1 110px', width: 'auto' }} aria-label="Variable name" placeholder="Variable" value={e.name} onChange={(x) => set(i, { name: x.target.value })} />
+          <select className="form-select" aria-label="Take the value from" value={e.from} onChange={(x) => set(i, { from: x.target.value as ExtractRule['from'] })}>{Object.entries(EXTRACT_SOURCES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <input className="form-input font-mono" style={{ flex: '2 1 140px', width: 'auto' }} aria-label={EXTRACT_SOURCES[e.from]} placeholder={PATH_HINT[e.from]} value={e.path} onChange={(x) => set(i, { path: x.target.value })} />
+          <button type="button" className="icon-btn" aria-label={`Remove ${e.name || 'variable'}`} onClick={() => save(list.filter((_, j) => j !== i))}><Trash2 size={13} /></button>
+        </div>
+      ))}
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => save([...list, { name: '', from: 'jsonpath', path: '' }])}><Plus size={13} /> Add variable</button>
+    </div>
+  );
+}
+
+export function SettingsEditor({ tab, update, defaultTimeoutMs }: { tab: RequestTab; update: Update; defaultTimeoutMs: number }) {
+  const { settings } = tab;
+  const set = (patch: Partial<RequestTab['settings']>) => update({ settings: { ...settings, ...patch } });
+  const retry = settings.retry;
+  return (
+    <div className="space-y-4">
+      <label className="field" style={{ maxWidth: 260 }}>Timeout in ms
+        <input type="number" min={1} max={600000} className="form-input" placeholder={`Default (${defaultTimeoutMs})`} value={settings.timeoutMs ?? ''} onChange={(e) => set({ timeoutMs: Number(e.target.value) || undefined })} />
+      </label>
+      <label style={{ display: 'flex', gap: 8, fontSize: 12.5 }}><input type="checkbox" checked={settings.followRedirects !== false} onChange={(e) => set({ followRedirects: e.target.checked })} /> Follow redirects</label>
+      <label style={{ display: 'flex', gap: 8, fontSize: 12.5 }}><input type="checkbox" checked={!!retry} onChange={(e) => set({ retry: e.target.checked ? { attempts: 3, delayMs: 1000, until: 'error' } : undefined })} /> Try again when it does not succeed</label>
+      {retry && (
+        <div className="field-grid">
+          <label className="field">Try again
+            <select className="form-select" value={retry.until} onChange={(e) => set({ retry: { ...retry, until: e.target.value as 'error' | 'passed' } })}>
+              <option value="error">After network errors, 429 and 5xx</option>
+              <option value="passed">Until all checks pass</option>
+            </select>
+          </label>
+          <label className="field">Attempts in total<input type="number" min={2} max={MAX_ATTEMPTS} className="form-input" value={retry.attempts} onChange={(e) => set({ retry: { ...retry, attempts: Number(e.target.value) } })} /></label>
+          <label className="field">Wait between attempts (ms)<input type="number" min={0} max={60000} className="form-input" value={retry.delayMs} onChange={(e) => set({ retry: { ...retry, delayMs: Number(e.target.value) } })} /></label>
+        </div>
+      )}
+      {retry && !['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'].includes(tab.method) && <p className="notice">Repeating a {tab.method} request can create the same thing twice.</p>}
+      <p className="hint">Certificate checks are controlled for all requests on the Settings page.</p>
     </div>
   );
 }

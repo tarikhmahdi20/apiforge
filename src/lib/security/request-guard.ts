@@ -1,3 +1,5 @@
+import { roleAllows } from './roles';
+
 /**
  * Decides whether an incoming request to APIForge itself may proceed.
  * Pure function so it can be unit-tested without a server.
@@ -9,10 +11,15 @@ export interface GuardInput {
   origin: string | null;
   secFetchSite: string | null;
   authorization: string | null;
+  search?: string;
+  /** Role of the signed-in user, when users are enabled. */
+  role?: string | null;
 }
 export interface GuardConfig {
   allowedHosts: string[];
   accessToken: string;
+  /** Everybody needs a token of their own (or the shared one), also on this computer. */
+  usersEnabled?: boolean;
 }
 export type GuardResult = { ok: true } | { ok: false; status: number; error: string; challenge?: boolean };
 
@@ -26,18 +33,21 @@ const hostnameOf = (host: string) => {
   }
 };
 
-function tokenMatches(header: string | null, expected: string): boolean {
-  if (!header) return false;
-  const [scheme, value = ''] = header.split(/\s+/, 2);
-  let supplied = '';
-  if (/^bearer$/i.test(scheme)) supplied = value;
-  if (/^basic$/i.test(scheme)) {
-    try {
-      supplied = atob(value).split(':').slice(1).join(':');
-    } catch {
-      return false;
-    }
+/** The token in a Bearer header, or the password of a Basic header. */
+export function suppliedToken(header: string | null): string {
+  const [scheme, value = ''] = (header ?? '').split(/\s+/, 2);
+  if (/^bearer$/i.test(scheme)) return value;
+  if (!/^basic$/i.test(scheme)) return '';
+  try {
+    return atob(value).split(':').slice(1).join(':');
+  } catch {
+    return '';
   }
+}
+
+export function tokenMatches(header: string | null, expected: string): boolean {
+  const supplied = suppliedToken(header);
+  if (!supplied) return false;
   // Constant-time comparison.
   let diff = supplied.length ^ expected.length;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (supplied.charCodeAt(i) || 0);
@@ -55,10 +65,12 @@ export function evaluateRequest(input: GuardInput, config: GuardConfig): GuardRe
   // Mock endpoints simulate third-party APIs, so they stay callable by any client.
   if (/^\/api\/mock\/./.test(input.pathname)) return { ok: true };
 
-  if (config.allowedHosts.length > 0 && !config.accessToken) {
-    return { ok: false, status: 503, error: 'APIFORGE_ACCESS_TOKEN must be set when APIFORGE_ALLOWED_HOSTS is used.' };
-  }
-  if (config.accessToken && !tokenMatches(input.authorization, config.accessToken)) {
+  if (config.usersEnabled) {
+    if (!input.role) return { ok: false, status: 401, error: 'Sign in with your APIForge token.', challenge: true };
+    if (!roleAllows(input.role, input.method, input.pathname, input.search)) return { ok: false, status: 403, error: `Your role (${input.role.toLowerCase()}) does not allow this.` };
+  } else if (config.allowedHosts.length > 0 && !config.accessToken) {
+    return { ok: false, status: 503, error: 'APIFORGE_ACCESS_TOKEN or APIFORGE_USERS must be set when APIFORGE_ALLOWED_HOSTS is used.' };
+  } else if (config.accessToken && !tokenMatches(input.authorization, config.accessToken)) {
     return { ok: false, status: 401, error: 'Access token required.', challenge: true };
   }
 

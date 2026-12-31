@@ -19,7 +19,8 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json(testSuites);
+    const known = new Set((await prisma.apiRequest.findMany({ where: { id: { in: testSuites.flatMap((s) => s.requestIds) } }, select: { id: true } })).map((r) => r.id));
+    return NextResponse.json(testSuites.map((s) => ({ ...s, missingRequestIds: s.requestIds.filter((id) => !known.has(id)) })));
   } catch (error) {
     return errorResponse(error);
   }

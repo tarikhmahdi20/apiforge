@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response';
 import { prisma } from '@/lib/prisma';
+import { RunError } from '@/lib/errors';
+
+function parseStatus(value: unknown): number {
+  const status = Number(value);
+  if (!Number.isInteger(status) || status < 200 || status > 599) throw new RunError('The status code must be between 200 and 599');
+  return status;
+}
 
 export async function GET(req: Request) {
   try {
@@ -57,7 +64,7 @@ export async function POST(req: Request) {
         name: name || `${String(method).toUpperCase()} ${cleanPath}`,
         path: cleanPath,
         method: String(method).toUpperCase(),
-        statusCode: Number(statusCode) || 200,
+        statusCode: parseStatus(statusCode),
         responseHeaders,
         responseBody: typeof responseBody === 'string' ? responseBody : JSON.stringify(responseBody, null, 2),
         delayMs: Math.max(0, Number(delayMs) || 0),
@@ -112,7 +119,7 @@ export async function PUT(req: Request) {
         ...(name !== undefined && { name }),
         ...(cleanPath !== undefined && { path: cleanPath }),
         ...(method !== undefined && { method: String(method).toUpperCase() }),
-        ...(statusCode !== undefined && { statusCode: Number(statusCode) || 200 }),
+        ...(statusCode !== undefined && { statusCode: parseStatus(statusCode) }),
         ...(responseHeaders !== undefined && { responseHeaders }),
         ...(responseBody !== undefined && {
           responseBody:

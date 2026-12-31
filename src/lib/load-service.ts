@@ -5,6 +5,7 @@ import { evaluateAssertions, type AssertionRule } from './assertions-engine';
 import { headerMap, resolveRequest, type DispatchRequestInput } from './http-dispatcher';
 import { sendHttp } from './http/transport';
 import { prepareRun, RunError, type RunOptions } from './run-service';
+import { effectiveAuth } from './inheritance';
 import { redact } from './security/redaction';
 import { assertUrlAllowed } from './security/network-policy';
 import { normalizeConfig, runLoad, type LoadPoint, type SendResult } from './testing/load-engine';
@@ -21,7 +22,7 @@ export interface LoadRequest extends Pick<RunOptions, 'workspaceId' | 'requestId
 }
 
 export async function prepareLoad(options: LoadRequest) {
-  const { requests, environment } = await prepareRun({ ...options, iterations: 1 });
+  const { requests, inheritance, environment } = await prepareRun({ ...options, iterations: 1 });
   if (requests.length > MAX_STEPS) throw new RunError(`Choose at most ${MAX_STEPS} requests for a load test.`);
   // Production needs its own confirmation here even for GET requests.
   if (environment?.isProduction && !options.confirmProduction) {
@@ -32,7 +33,7 @@ export async function prepareLoad(options: LoadRequest) {
   const inputs: DispatchRequestInput[] = [];
   const hosts = new Set<string>();
   for (const saved of requests) {
-    const input: DispatchRequestInput = { ...(saved as any), allowSelfSignedSsl: options.allowSelfSignedSsl, timeoutMs: options.timeoutMs, environmentId: null };
+    const input: DispatchRequestInput = { ...(saved as any), auth: effectiveAuth(saved.auth, inheritance.get(saved.collectionId), saved.folderId), allowSelfSignedSsl: options.allowSelfSignedSsl, timeoutMs: options.timeoutMs, environmentId: null };
     const probe = await resolve({ ...input, auth: null }, vars);
     const { host, hostname } = assertUrlAllowed(probe.url);
     if (!LOOPBACK.test(hostname)) hosts.add(host);

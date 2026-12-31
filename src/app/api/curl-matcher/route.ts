@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/api-response';
 import { parseCurlCommand } from '@/lib/curl-parser';
 import { compareResponses, compareObjects } from '@/lib/diff-engine';
-import { dispatchHttpRequest } from '@/lib/http-dispatcher';
+import { dispatchHttpRequest, loadEnvironment } from '@/lib/http-dispatcher';
+import { isMutating, RunError } from '@/lib/run-service';
 import { prisma } from '@/lib/prisma';
 import { redact, redactText } from '@/lib/security/redaction';
 
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
       workspaceId = 'default-workspace-id',
       allowSelfSignedSsl = false,
       timeoutMs = 30000,
+      confirmProduction = false,
     } = await req.json();
 
     if (!curlA || !curlB) {
@@ -44,6 +46,11 @@ export async function POST(req: Request) {
 
     const parsedA = parseCurlCommand(curlA);
     const parsedB = parseCurlCommand(curlB);
+
+    const environment = execute ? await loadEnvironment(environmentId) : null;
+    if (environment?.isProduction && !confirmProduction && [parsedA, parsedB].some((p) => isMutating(p.method))) {
+      throw new RunError(`"${environment.name}" is a production environment and a command changes state.`, 412, 'PRODUCTION_CONFIRMATION_REQUIRED');
+    }
 
     const requestDiffs = compareObjects(
       {

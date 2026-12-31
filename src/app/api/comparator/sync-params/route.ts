@@ -271,6 +271,9 @@ export async function POST(req: Request) {
             ? `${target.description} (Param Synced)`
             : 'Created via APIForge Param Fixer & Sync Studio',
           tags: Array.from(new Set([...(target.tags || []), 'Param-Synced', 'Fixed'])),
+          auth: target.auth ?? {},
+          preScript: target.preScript,
+          postScript: target.postScript,
         },
       });
 
@@ -283,6 +286,9 @@ export async function POST(req: Request) {
               collectionId: newCollection.id,
               name: f.name,
               order: f.order,
+              auth: f.auth ?? {},
+              preScript: f.preScript,
+              postScript: f.postScript,
             },
           });
           folderMap.set(f.id, newFolder.id);
@@ -336,6 +342,7 @@ export async function POST(req: Request) {
             preScript: origReq.preScript || '',
             postScript: origReq.postScript || '',
             assertions: origReq.assertions || [],
+            settings: origReq.settings || {},
             order: origReq.order,
           },
         });

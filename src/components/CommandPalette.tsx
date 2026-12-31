@@ -19,6 +19,9 @@ import {
   Gauge,
   Radio,
   FileCheck2,
+  CalendarClock,
+  ShieldCheck,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -78,7 +81,7 @@ export default function CommandPalette() {
 
   const quickActions = useMemo(
     () => [
-      ...([['Open Performance Tests', '/performance', Gauge], ['Open API Contracts', '/contracts', FileCheck2], ['Open Realtime Client (WebSocket / SSE)', '/realtime', Radio]] as const).map(([label, path, icon]) => ({
+      ...([['Open Performance Tests', '/performance', Gauge], ['Open API Contracts', '/contracts', FileCheck2], ['Open Realtime Client (WebSocket / SSE)', '/realtime', Radio], ['Open Permission Tests', '/permission-tests', ShieldCheck], ['Open Schedules', '/schedules', CalendarClock], ['Compare Test Runs', '/run-comparison', ArrowLeftRight]] as const).map(([label, path, icon]) => ({
         label,
         icon,
         run: () => {

@@ -251,6 +251,7 @@ export default function ExecutionHistoryPage() {
                 <thead>
                   <tr>
                     <th>Timestamp</th>
+                    <th>User</th>
                     <th>Action</th>
                     <th>Target Resource</th>
                     <th>Details</th>
@@ -262,6 +263,7 @@ export default function ExecutionHistoryPage() {
                       <td style={{ fontSize: '11.5px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
+                      <td>{log.user}</td>
                       <td>
                         <span className="badge badge-put">{log.action}</span>
                       </td>

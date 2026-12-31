@@ -24,13 +24,18 @@ model Workspace {
   auditLogs   AuditLog[]
   requestHistory RequestHistory[]
   apiSpecs    ApiSpec[]
+  schedules   Schedule[]
+  permissionPlans PermissionPlan[]
 }
 
 model User {
   id        String   @id @default(uuid())
   name      String
-  email     String   @unique
-  role      String   @default("ADMIN")
+  email     String?  @unique
+  role      String   @default("ADMIN") // ADMIN, TESTER, VIEWER
+  /// SHA-256 of the access token. The token itself is never stored.
+  tokenHash  String?   @unique
+  disabledAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -42,6 +47,10 @@ model Collection {
   name        String
   description String?
   tags        String[]           @default([])
+  /// Taken over by folders and requests whose own auth type is "inherit". Credentials are encrypted.
+  auth         Json               @default("{}")
+  preScript    String             @default("")
+  postScript   String             @default("")
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
   folders     CollectionFolder[]
@@ -61,6 +70,10 @@ model CollectionFolder {
   children     CollectionFolder[] @relation("FolderHierarchy")
   name         String
   order        Int                @default(0)
+  /// Taken over by nested folders and requests whose own auth type is "inherit". Credentials are encrypted.
+  auth         Json               @default("{}")
+  preScript    String             @default("")
+  postScript   String             @default("")
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   requests     ApiRequest[]
@@ -85,7 +98,7 @@ model ApiRequest {
   preScript    String            @default("")
   postScript   String            @default("")
   assertions   Json              @default("[]")
-  /// Per-request overrides: { timeoutMs, followRedirects }
+  /// Per-request options: { timeoutMs, followRedirects, extract, retry }
   settings     Json              @default("{}")
   order        Int               @default(0)
   createdAt    DateTime          @default(now())
@@ -148,6 +161,10 @@ model TestRun {
   testSuite   TestSuite?   @relation(fields: [suiteId], references: [id], onDelete: SetNull)
   name        String
   type        String       @default("COLLECTION") // COLLECTION, SUITE, PERFORMANCE, SECURITY
+  /// Set for whole-collection and folder runs, so later runs can be compared. Not a foreign key: history outlives the collection.
+  collectionId String?
+  scheduleId  String?
+  schedule    Schedule?    @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
   status      String       @default("COMPLETED") // RUNNING, COMPLETED, FAILED
   totalTests  Int          @default(0)
   passedTests Int          @default(0)
@@ -161,6 +178,7 @@ model TestRun {
 
   @@index([workspaceId, createdAt])
   @@index([suiteId])
+  @@index([scheduleId, createdAt])
 }
 
 model TestResult {
@@ -274,6 +292,55 @@ model RequestHistory {
   createdAt    DateTime  @default(now())
 
   @@index([workspaceId, createdAt])
+}
+
+/// Runs a collection or suite on a cron schedule in the server's time zone.
+model Schedule {
+  id           String    @id @default(uuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name         String
+  cron         String
+  enabled      Boolean   @default(true)
+  collectionId String?
+  suiteId      String?
+  environmentId String?
+  /// Run options: { contractSpecId, allowSelfSignedSsl, timeoutMs, confirmProduction }
+  options      Json      @default("{}")
+  /// Encrypted, because webhook addresses usually contain a secret.
+  webhookUrl   String    @default("")
+  /// failure, change or always
+  notifyOn     String    @default("failure")
+  /// Only runs started by this schedule are ever removed.
+  keepRuns     Int       @default(100)
+  nextRunAt    DateTime?
+  lastRunAt    DateTime?
+  /// COMPLETED, FAILED or ERROR (could not start)
+  lastStatus   String?
+  lastMessage  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  testRuns     TestRun[]
+
+  @@index([enabled, nextRunAt])
+  @@index([workspaceId])
+}
+
+/// Which identity may call which request. Identities point at environments, so no credentials are stored here.
+model PermissionPlan {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  requestIds  String[]  @default([])
+  /// [{ id, name, environmentId, anonymous }]
+  identities  Json      @default("[]")
+  /// { [requestId]: { [identityId]: "allow" | "deny" } }
+  expected    Json      @default("{}")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([workspaceId])
 }
 
 /// A stored version of an OpenAPI / Swagger document, used for breaking-change checks.

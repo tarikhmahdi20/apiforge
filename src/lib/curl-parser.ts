@@ -597,3 +597,13 @@ export function parseMultipleCurls(scriptText: string): ParsedCurl[] {
     .map((b) => parseCurlCommand(b))
     .filter((p) => Boolean(p.url));
 }
+
+/**
+ * The auth of a request after its cURL text was edited. Inherited auth and types such as JWT or OAuth never
+ * appear in the command, so a command without credentials must not erase them.
+ */
+export function authAfterCurlEdit(parsed: { auth?: any; headers: Array<{ key: string }> }, previous: any) {
+  if ((parsed.auth?.type ?? 'none') !== 'none' || parsed.headers.some((h) => h.key.toLowerCase() === 'authorization')) return parsed.auth;
+  const invisible = !!previous?.type && !['none', 'bearer', 'basic', 'apiKey'].includes(previous.type);
+  return invisible ? previous : { type: 'none' };
+}

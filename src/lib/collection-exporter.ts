@@ -1,6 +1,7 @@
 import yaml from 'js-yaml';
 import { advancedAuthToPostman } from './importers';
 import { buildCurlFromRequest } from './curl-parser';
+import { effectiveAuth } from './inheritance';
 
 export interface ExportableRequest {
   id?: string;
@@ -16,6 +17,7 @@ export interface ExportableRequest {
   preScript?: string;
   postScript?: string;
   assertions?: any;
+  settings?: any;
   order?: number;
 }
 
@@ -24,6 +26,9 @@ export interface ExportableFolder {
   parentId?: string | null;
   name: string;
   order?: number;
+  auth?: any;
+  preScript?: string;
+  postScript?: string;
 }
 
 export interface ExportableCollection {
@@ -31,6 +36,9 @@ export interface ExportableCollection {
   name: string;
   description?: string | null;
   tags?: string[];
+  auth?: any;
+  preScript?: string;
+  postScript?: string;
   folders?: ExportableFolder[];
   requests?: ExportableRequest[];
 }
@@ -42,6 +50,22 @@ function jsonArray(text: string): any[] | null {
   } catch {
     return null;
   }
+}
+
+/** Undefined means "inherit", which Postman expresses by leaving auth out. */
+function toPostmanAuth(auth: any): any {
+  if (!auth?.type || auth.type === 'inherit') return undefined;
+  if (auth.type === 'none') return { type: 'noauth' };
+  if (auth.type === 'bearer') return { type: 'bearer', bearer: [{ key: 'token', value: auth.token || '', type: 'string' }] };
+  const strings = (values: Record<string, string>) => Object.entries(values).map(([key, value]) => ({ key, value, type: 'string' }));
+  if (auth.type === 'basic') return { type: 'basic', basic: strings({ username: auth.username || '', password: auth.password || '' }) };
+  if (auth.type === 'apiKey') return { type: 'apikey', apikey: strings({ key: auth.key || '', value: auth.value || '', in: auth.in || 'header' }) };
+  return advancedAuthToPostman(auth);
+}
+
+function toPostmanEvents({ preScript, postScript }: { preScript?: string; postScript?: string }) {
+  const events = [['prerequest', preScript], ['test', postScript]].filter(([, code]) => code?.trim());
+  return events.length ? events.map(([listen, code]) => ({ listen, script: { type: 'text/javascript', exec: code!.split('\n') } })) : undefined;
 }
 
 function toPostmanRequestItem(req: ExportableRequest) {
@@ -70,34 +94,7 @@ function toPostmanRequestItem(req: ExportableRequest) {
     }
   }
 
-  let postmanAuth: any = undefined;
-  if (req.auth && req.auth.type && req.auth.type !== 'none') {
-    if (req.auth.type === 'bearer' && req.auth.token) {
-      postmanAuth = {
-        type: 'bearer',
-        bearer: [{ key: 'token', value: req.auth.token, type: 'string' }],
-      };
-    } else if (req.auth.type === 'basic') {
-      postmanAuth = {
-        type: 'basic',
-        basic: [
-          { key: 'username', value: req.auth.username || '', type: 'string' },
-          { key: 'password', value: req.auth.password || '', type: 'string' },
-        ],
-      };
-    } else if (req.auth.type === 'apiKey') {
-      postmanAuth = {
-        type: 'apikey',
-        apikey: [
-          { key: 'key', value: req.auth.key || '', type: 'string' },
-          { key: 'value', value: req.auth.value || '', type: 'string' },
-          { key: 'in', value: req.auth.in || 'header', type: 'string' },
-        ],
-      };
-    } else {
-      postmanAuth = advancedAuthToPostman(req.auth);
-    }
-  }
+  const postmanAuth = toPostmanAuth(req.auth?.type ? req.auth : { type: 'none' });
 
   let postmanBody: any = undefined;
   if (req.bodyType && req.bodyType !== 'none' && req.body) {
@@ -147,23 +144,9 @@ function toPostmanRequestItem(req: ExportableRequest) {
     }
   }
 
-  const events: any[] = [];
-  if (req.preScript && req.preScript.trim()) {
-    events.push({
-      listen: 'prerequest',
-      script: { type: 'text/javascript', exec: req.preScript.split('\n') },
-    });
-  }
-  if (req.postScript && req.postScript.trim()) {
-    events.push({
-      listen: 'test',
-      script: { type: 'text/javascript', exec: req.postScript.split('\n') },
-    });
-  }
-
   return {
     name: req.name || `${method} ${rawUrl}`,
-    event: events.length > 0 ? events : undefined,
+    event: toPostmanEvents(req),
     request: {
       method,
       header: headersArr,
@@ -199,6 +182,8 @@ export function exportToPostmanV21(collection: ExportableCollection): string {
 
       return {
         name: folder.name,
+        auth: toPostmanAuth(folder.auth),
+        event: toPostmanEvents(folder),
         item: [...subFolders, ...folderReqs],
       };
     });
@@ -221,6 +206,8 @@ export function exportToPostmanV21(collection: ExportableCollection): string {
       description: collection.description || 'Exported from APIForge Studio',
       schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     },
+    auth: toPostmanAuth(collection.auth),
+    event: toPostmanEvents(collection),
     item: buildFolderTree(null),
   };
 
@@ -416,6 +403,7 @@ export function exportToCurlScript(collection: ExportableCollection): string {
   ];
 
   requests.forEach((req, idx) => {
+    const auth = effectiveAuth(req.auth, collection, req.folderId);
     const folderLabel = req.folderId && folderMap.has(req.folderId) ? `[${folderMap.get(req.folderId)}] ` : '';
     blocks.push(`# ${idx + 1}. ${folderLabel}${req.name || req.url}`);
     blocks.push(
@@ -426,7 +414,7 @@ export function exportToCurlScript(collection: ExportableCollection): string {
         queryParams: req.queryParams,
         bodyType: req.bodyType,
         body: req.body,
-        auth: req.auth,
+        auth,
       })
     );
     blocks.push('');
@@ -447,11 +435,17 @@ export function exportToApiForgeJson(collection: ExportableCollection): string {
         name: collection.name,
         description: collection.description || '',
         tags: collection.tags || [],
+        auth: collection.auth || {},
+        preScript: collection.preScript || '',
+        postScript: collection.postScript || '',
         folders: (collection.folders || []).map((f) => ({
           id: f.id,
           parentId: f.parentId || null,
           name: f.name,
           order: f.order || 0,
+          auth: f.auth || {},
+          preScript: f.preScript || '',
+          postScript: f.postScript || '',
         })),
         requests: (collection.requests || []).map((r, idx) => ({
           folderId: r.folderId || null,
@@ -466,6 +460,7 @@ export function exportToApiForgeJson(collection: ExportableCollection): string {
           preScript: r.preScript || '',
           postScript: r.postScript || '',
           assertions: r.assertions || [],
+          settings: r.settings || {},
           order: r.order ?? idx,
         })),
       },

@@ -49,8 +49,8 @@ Status: **Done**, **Partly**, or **Planned**.
 | R9 | AI help that works with more than one provider and never sees known credentials | Done; not tested with a live provider |
 | R10 | WebSocket and server-sent events | Done |
 | R11 | gRPC, SOAP with WSDL, Socket.IO | Planned |
-| R12 | Accounts, roles and per-user activity | Planned |
-| R13 | Scheduled runs and alerts | Planned |
+| R12 | Accounts, roles and per-user activity | Partly: roles for the whole server, not per workspace; no single sign-on |
+| R13 | Scheduled runs and alerts | Done for webhooks; no email |
 | R14 | Webhook inspector | Planned |
 
 ## Quality requirements

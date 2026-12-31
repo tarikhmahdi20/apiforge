@@ -26,7 +26,8 @@ The browser never calls the API under test. Every request goes through the serve
 
 | Path | Responsibility |
 |---|---|
-| `src/middleware.ts`, `src/lib/security/request-guard.ts` | Host, origin and access-token checks |
+| `src/middleware.ts`, `src/lib/security/request-guard.ts` | Host, origin, access-token and role checks |
+| `src/lib/security/roles.ts` | What each role may do |
 | `src/lib/security/network-policy.ts` | Which addresses may be called; checks DNS results at connect time |
 | `src/lib/security/secrets.ts`, `src/lib/prisma.ts` | Encryption on write, decryption on read |
 | `src/lib/security/redaction.ts` | Masks secrets before storage and AI use |
@@ -34,11 +35,14 @@ The browser never calls the API under test. Every request goes through the serve
 | `src/lib/http-dispatcher.ts` | One request: variables, scripts, sending, assertions |
 | `src/lib/script-sandbox.ts`, `sandbox-runtime.ts` | Runs `pm.*` scripts in WebAssembly with time and memory limits |
 | `src/lib/run-service.ts` | Collection and suite runs, shared by both runner routes and the CLI |
-| `src/lib/testing/` | JSON Schema, OpenAPI comparison, load engine |
+| `src/lib/inheritance.ts`, `request-settings.ts` | Auth and scripts taken from folders and collections; retry and extraction rules |
+| `src/lib/schedule-service.ts`, `src/instrumentation.ts` | Schedules, started with the server |
+| `src/lib/permission-service.ts` | Runs requests as several users |
+| `src/lib/testing/` | JSON Schema, OpenAPI comparison, coverage and test generation, run comparison, load engine |
 | `src/lib/ai/` | Provider interface and the actions built on it |
 | `src/lib/importers.ts`, `collection-importer.ts` | Import formats |
 | `src/components/tester/` | Request builder and response views |
-| `bin/apiforge.mjs` | Command line client |
+| `bin/apiforge.mjs` | Command line client and MCP server |
 
 ## Decisions
 
@@ -48,6 +52,8 @@ The browser never calls the API under test. Every request goes through the serve
 | Node `http` instead of `fetch` | Exact bodies, timings, and control over DNS and redirects |
 | Server-sent events for runs, load tests and WebSocket relay | Works in a normal Next.js server with no second process |
 | Encryption in a Prisma extension | No route can forget it |
+| Schedules inside the server, claimed by a conditional database update | No second process to install, and two servers never run the same time twice |
+| Personal tokens over HTTP Basic or Bearer | Browser, CLI and MCP use the same check, with no passwords or sessions to protect |
 | 412 response for production and load-test confirmation | The UI, CLI and other clients all meet the same rule |
 | Histogram for latency | Memory stays constant however long a test runs |
 

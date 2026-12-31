@@ -40,9 +40,7 @@ export async function GET(req: Request) {
           ],
         },
         take: 15,
-        include: {
-          collection: { select: { id: true, name: true } },
-        },
+        select: { id: true, name: true, method: true, url: true, collectionId: true, collection: { select: { id: true, name: true } } },
       }),
       prisma.environment.findMany({
         where: {

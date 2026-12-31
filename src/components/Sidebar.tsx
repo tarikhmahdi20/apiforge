@@ -28,6 +28,9 @@ import {
   Gauge,
   Radio,
   FileCheck2,
+  CalendarClock,
+  ShieldCheck,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -50,6 +53,8 @@ const navSections = [
       { name: 'Test Suites', path: '/test-suites', icon: CheckSquare },
       { name: 'Performance Tests', path: '/performance', icon: Gauge },
       { name: 'API Contracts', path: '/contracts', icon: FileCheck2 },
+      { name: 'Permission Tests', path: '/permission-tests', icon: ShieldCheck },
+      { name: 'Schedules', path: '/schedules', icon: CalendarClock },
       { name: 'cURL Matcher', path: '/curl-matcher', icon: FileCode },
     ],
   },
@@ -57,6 +62,7 @@ const navSections = [
     title: 'Reporting & Logs',
     items: [
       { name: 'Executive Reports', path: '/reports', icon: FileText },
+      { name: 'Compare Runs', path: '/run-comparison', icon: ArrowLeftRight },
       { name: 'History & Audit Log', path: '/execution-history', icon: History },
     ],
   },
@@ -84,10 +90,14 @@ export default function Sidebar() {
   const openImportModal = useAppStore((s) => s.openImportModal);
   const mobileSidebarOpen = useAppStore((s) => s.mobileSidebarOpen);
   const setMobileSidebarOpen = useAppStore((s) => s.setMobileSidebarOpen);
+  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
   const [database, setDatabase] = useState<'checking' | 'connected' | 'unavailable'>('checking');
 
   useEffect(() => {
-    const check = () => fetch('/api/system/health').then((r) => setDatabase(r.ok ? 'connected' : 'unavailable')).catch(() => setDatabase('unavailable'));
+    const check = () => fetch('/api/system/health').then(async (r) => {
+      setDatabase(r.ok ? 'connected' : 'unavailable');
+      if (r.ok) setUser((await r.json()).user);
+    }).catch(() => setDatabase('unavailable'));
     check();
     const timer = setInterval(check, 60_000);
     return () => clearInterval(timer);
@@ -219,7 +229,7 @@ export default function Sidebar() {
               {{ checking: 'Checking database', connected: 'Database connected', unavailable: 'Database unavailable' }[database]}
             </div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-              Ctrl+K for Quick Search
+              {user ? `${user.name}, ${user.role.toLowerCase()}` : 'Ctrl+K for Quick Search'}
             </div>
           </div>
           <span
